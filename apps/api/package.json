@@ -19,6 +19,7 @@
     "seed:demo-analytics": "tsx scripts/seed-demo-analytics.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^10.2.2",

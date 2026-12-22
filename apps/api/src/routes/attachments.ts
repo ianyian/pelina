@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 // createReadStream/existsSync/unlink are only for serving/removing legacy
-// disk-stored attachments; new uploads live in the DB.
+// disk-stored attachments; new uploads go to object storage (or the DB).
 import { createReadStream, existsSync } from 'node:fs';
 import { unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -8,6 +8,24 @@ import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../auth/require-auth.js';
 import { resolvePageAccess } from '../lib/page-access.js';
 import { canEdit, canView } from '../domain/permissions.js';
+import {
+  deleteObject,
+  getObject,
+  isObjectStorageEnabled,
+  putObject,
+  storageKeyOf,
+  toStoragePath,
+} from '../lib/object-storage.js';
+
+/** The file's bytes from wherever this row keeps them, or null when they are gone. */
+async function openAttachment(attachment: { data: Uint8Array | null; filePath: string }) {
+  const key = storageKeyOf(attachment.filePath);
+  if (key) return getObject(key);
+  if (attachment.data != null) return Buffer.from(attachment.data);
+  return attachment.filePath && existsSync(attachment.filePath)
+    ? createReadStream(attachment.filePath)
+    : null;
+}
 
 // Allowlist of accepted upload MIME types + a hard per-file size cap.
 const ALLOWED_MIME = new Set([
@@ -21,8 +39,7 @@ const ALLOWED_MIME = new Set([
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/zip',
 ]);
-// Attachments are stored in the database (bytea), so keep a sane per-file cap:
-// the base64 upload is held in memory and the bytes live in a DB row.
+// Keep a sane per-file cap: the base64 upload is held in memory.
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // 25 MB
 
 export async function registerAttachmentRoutes(app: FastifyInstance) {
@@ -68,8 +85,6 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
         return reply.status(400).send({ code: 'UNSUPPORTED_TYPE', message: 'File type not allowed', traceId: request.id });
       }
 
-      // Decode base64 and store the bytes in the DB (survives redeploys, unlike
-      // the ephemeral filesystem on hosts like Render).
       const buffer = Buffer.from(content, 'base64');
       if (buffer.length > MAX_ATTACHMENT_BYTES) {
         return reply.status(413).send({ code: 'FILE_TOO_LARGE', message: 'File exceeds the 25 MB limit', traceId: request.id });
@@ -77,6 +92,9 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
       const attachId = randomUUID();
       const ext = filename.includes('.') ? '.' + filename.split('.').pop() : '';
       const storedName = `${attachId}${ext}`;
+
+      const key = isObjectStorageEnabled() ? `pages/${pageId}/${attachId}` : null;
+      if (key) await putObject(key, buffer, mimetype);
 
       const attachment = await prisma.pageAttachment.create({
         data: {
@@ -86,11 +104,15 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
           originalName: filename,
           mimetype,
           size: buffer.length,
-          filePath: '',
-          data: buffer,
+          filePath: key ? toStoragePath(key) : '',
+          data: key ? null : buffer,
         },
         // Never return the bytes in the JSON response.
         select: { id: true, pageId: true, filename: true, originalName: true, mimetype: true, size: true, createdAt: true },
+      }).catch(async (error: unknown) => {
+        // Don't leave an unreachable file behind when the row can't be written.
+        if (key) await deleteObject(key).catch(() => {});
+        throw error;
       });
 
       // `url` is the capability URL callers embed as an inline image/file src.
@@ -159,9 +181,9 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
       if (!attachment) {
         return reply.status(404).send({ code: 'NOT_FOUND', message: 'Attachment not found', traceId: request.id });
       }
-      const hasDbBytes = attachment.data != null;
-      if (!hasDbBytes && !existsSync(attachment.filePath)) {
-        return reply.status(404).send({ code: 'FILE_MISSING', message: 'File not found on disk', traceId: request.id });
+      const file = await openAttachment(attachment);
+      if (!file) {
+        return reply.status(404).send({ code: 'FILE_MISSING', message: 'This file is no longer available', traceId: request.id });
       }
 
       const isImage = attachment.mimetype.startsWith('image/');
@@ -179,10 +201,7 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
         )
         .header('content-length', attachment.size);
 
-      // Prefer DB-stored bytes; fall back to the legacy on-disk file.
-      return reply.send(
-        hasDbBytes ? Buffer.from(attachment.data!) : createReadStream(attachment.filePath),
-      );
+      return reply.send(file);
     },
   );
 
@@ -220,9 +239,9 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
         return reply.status(404).send({ code: 'NOT_FOUND', message: 'Attachment not found', traceId: request.id });
       }
 
-      const hasDbBytes = attachment.data != null;
-      if (!hasDbBytes && !existsSync(attachment.filePath)) {
-        return reply.status(404).send({ code: 'FILE_MISSING', message: 'File not found on disk', traceId: request.id });
+      const file = await openAttachment(attachment);
+      if (!file) {
+        return reply.status(404).send({ code: 'FILE_MISSING', message: 'This file is no longer available', traceId: request.id });
       }
 
       reply
@@ -231,9 +250,7 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
         .header('content-disposition', `attachment; filename="${encodeURIComponent(attachment.originalName)}"`)
         .header('content-length', attachment.size);
 
-      return reply.send(
-        hasDbBytes ? Buffer.from(attachment.data!) : createReadStream(attachment.filePath),
-      );
+      return reply.send(file);
     },
   );
 
@@ -266,15 +283,24 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
         return reply.status(403).send({ code: 'FORBIDDEN', message: 'You do not have edit access to this page', traceId: request.id });
       }
 
-      const attachment = await prisma.pageAttachment.findUnique({ where: { id: attachId } });
+      const attachment = await prisma.pageAttachment.findUnique({
+        where: { id: attachId },
+        select: { pageId: true, filePath: true },
+      });
       if (!attachment || attachment.pageId !== pageId) {
         return reply.status(404).send({ code: 'NOT_FOUND', message: 'Attachment not found', traceId: request.id });
       }
 
-      // Delete from disk (ignore errors if already gone)
-      try { await unlink(attachment.filePath); } catch { }
-
       await prisma.pageAttachment.delete({ where: { id: attachId } });
+
+      // The row is gone, so a leftover file is unreachable: log, don't fail.
+      const key = storageKeyOf(attachment.filePath);
+      try {
+        if (key) await deleteObject(key);
+        else if (attachment.filePath) await unlink(attachment.filePath);
+      } catch (error) {
+        request.log.warn({ err: error, attachId }, 'could not remove attachment file');
+      }
 
       return reply.status(204).send();
     },
