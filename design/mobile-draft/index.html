@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Pelina 手机平板草稿</title>
+<meta name="claude:search" content="Clickable draft of the Pelina notes app for phone and tablet, in seven languages. Switch between a phone and a tablet frame, sign in with admin / admin, open and edit pages, search, tick to-dos on a week strip, change light or dark appearance, and choose which small animals swim beside the logo. Plain white or dark office-style screens with an orange P icon. Also known as an app mockup or prototype for a Notion-like notes app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#eceae7,#0c0b0a);--onfield:light-dark(#1d1b19,#f1efec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--field);color:var(--onfield);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;max-width:1100px;margin:auto;padding:24px 20px 18px}
+h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.02em}
+.top p{margin:6px 0 0;font-size:15px}
+.seg{display:flex;background:color-mix(in srgb,var(--onfield) 14%,transparent);border-radius:14px;padding:4px}
+.seg button{min-height:44px;padding:0 22px;border-radius:10px;font-weight:600}
+.seg [aria-pressed=true]{background:var(--onfield);color:var(--field)}
+</style>
+<header class="top">
+  <div><h1>Pelina 手机和平板草稿</h1><p>用 admin / admin 登录。可以点、可以打字，里面都是示范内容。</p></div>
+  <div class="seg" role="group" aria-label="选择设备"><button id="b-phone" aria-pressed="true">手机</button><button id="b-tab" aria-pressed="false">平板</button></div>
+</header>
+
+<style>
+.stage{padding:0 20px 36px;display:grid;justify-items:center}
+.dev{--bg:light-dark(#fff,#161616);--card:light-dark(#f6f5f3,#222120);--ink:light-dark(#1d1b19,#f1efec);--mute:light-dark(#6b6762,#a5a09a);--line:light-dark(#e7e4e0,#34312f);--or:#ff7a1a;--ortext:light-dark(#b54a00,#ff9a52);--tint:light-dark(#fff0e4,#3a2314);
+ position:relative;width:min(100%,392px);height:800px;background:var(--bg);color:var(--ink);border:11px solid #17120f;border-radius:52px;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);box-shadow:0 26px 50px -18px rgba(0,0,0,.35)}
+.dev[data-look=light]{color-scheme:light}.dev[data-look=dark]{color-scheme:dark}
+.dev.tab{width:min(100%,1060px);height:740px;border-radius:34px;border-width:16px;grid-template-columns:clamp(210px,31%,290px) minmax(0,1fr)}
+.side{display:none}.tab .side{display:flex;flex-direction:column;background:var(--card);border-inline-end:1px solid var(--line);padding:20px 12px 12px;overflow-y:auto}
+.main{display:flex;flex-direction:column;position:relative;overflow:hidden}
+.scr{flex:1;overflow-y:auto;padding:30px 20px 110px;scrollbar-width:none}
+.tab .scr{padding:30px clamp(20px,5vw,56px) 60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px}
+.logo svg{width:34px;height:34px;border-radius:9px;border:1px solid var(--line)}
+h2{font-size:30px;line-height:1.1;margin:18px 0 16px;letter-spacing:-.02em}
+h3{font-size:15px;color:var(--mute);font-weight:600;margin:24px 0 8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;border-bottom:1px solid var(--line)}
+.row>button.go{flex:1;display:flex;align-items:center;gap:12px;min-height:56px}
+.row i,.tree i{flex:none;display:grid;color:var(--mute)}
+.row b{display:block;font-weight:500;line-height:1.3;overflow-wrap:anywhere}.row small{color:var(--mute);font-size:13px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none;color:var(--mute)}
+.row i svg,.tree i svg,.ib svg,.tabs svg,.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.on{color:var(--ortext)}.on.fill svg{fill:var(--or);stroke:var(--or)}
+.tabs{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px 20px}
+.tabs button{display:grid;justify-items:center;gap:1px;min-height:50px;font-size:13px;color:var(--mute)}
+.tabs .on{color:var(--ortext);font-weight:600}
+.tabs .add{width:52px;height:52px;border-radius:18px;background:var(--or);color:#231004;place-items:center;align-content:center;margin:auto}
+.tab .tabs{display:none}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;border-radius:12px}
+.nav{margin-top:18px}.nav .on,.tree .on{background:var(--tint);color:var(--ink);font-weight:600}
+.tree button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border-radius:12px;line-height:1.25}
+.side h3{padding-inline:10px}
+.bar{display:flex;align-items:center;gap:2px;padding:26px 8px 2px;flex:none}.tab .bar{padding-top:14px}
+.bar span{flex:1;color:var(--mute);font-size:14px;padding-inline:8px}
+[contenteditable]{outline:none;overflow-wrap:anywhere}
+[contenteditable]:empty::before{content:attr(data-ph);color:var(--mute)}
+.title{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:12px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.chip{background:var(--tint);color:var(--ortext);border-radius:9px;padding:3px 11px;font-size:14px;font-weight:600}
+.blk{display:flex;gap:10px;margin:5px 0;font-size:17px;align-items:flex-start}.blk>div{flex:1;padding:3px 0}
+.blk.h{font-size:21px;font-weight:700;margin-top:18px}.blk.call{background:var(--tint);border-radius:16px;padding:10px 14px;margin:12px 0}
+.blk.li::before{content:"";width:7px;height:7px;border-radius:9px;background:var(--or);margin:13px 6px 0}
+.ck{width:44px;height:44px;margin:-6px -8px -6px -10px;display:grid;place-items:center;flex:none}
+.ck::before{content:"";width:23px;height:23px;border:2px solid var(--mute);border-radius:8px}
+.ck[aria-checked=true]::before{background:var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23231004' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/19px;border-color:var(--or)}
+.done{color:var(--mute);text-decoration:line-through}
+.tool{display:flex;gap:4px;overflow-x:auto;border-top:1px solid var(--line);background:var(--bg);padding:6px 12px 20px;flex:none;scrollbar-width:none}
+.tool button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--card);font-size:15px;font-weight:500}
+.field{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:15px;padding:0 6px 0 14px}.field input{flex:1;background:none;border:0;outline:0;height:50px;font-size:16px}
+.field:focus-within{outline:2px solid var(--or)}
+mark{background:var(--tint);color:var(--ortext);border-radius:4px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:18px}
+.week button{min-height:66px;border-radius:15px;display:grid;justify-items:center;align-content:center;font-size:13px;color:var(--mute);position:relative}
+.week b{font-size:18px;color:var(--ink)}.week .sel{background:var(--or);color:#231004}.week .sel b{color:#231004}
+.week .has::after{content:"";width:5px;height:5px;border-radius:9px;background:currentColor;position:absolute;bottom:6px}
+.set{background:var(--card);border-radius:18px;padding:2px 16px;margin-bottom:14px}.set>*{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}.set>:last-child{border:0}
+.set span+span{color:var(--mute);font-size:15px;text-align:end}.warn{color:light-dark(#b3261e,#ff8a80)}
+.lang{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 10px}.hint{color:var(--mute);margin:0;font-size:15px}.login .warn{margin:0}.set>*{flex-wrap:wrap}.tabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabs button{min-width:0}
+.look{display:flex;gap:4px}.look button{min-height:44px;padding:0 12px;border-radius:11px;font-size:15px}.look [aria-pressed=true]{background:var(--or);color:#231004;font-weight:600}
+.empty{color:var(--mute);padding:26px 0;text-align:center}
+.toast{position:absolute;inset:auto 14px 104px;background:#231d19;color:#fff;border-radius:16px;padding:4px 8px 4px 18px;display:flex;align-items:center;justify-content:space-between;min-height:52px;z-index:5}.toast button{min-height:44px;padding:0 12px;color:#ffa566;font-weight:600}
+.toast[hidden]{display:none}.tab .toast{inset:auto 24px 24px auto;width:320px}
+.login{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;width:min(100%,400px);margin:auto;text-align:center}
+.login svg{width:92px;height:92px;border-radius:24px;border:1px solid var(--line);margin:0 auto}.login .field{text-align:start}
+.cta{background:var(--or);color:#231004;font-weight:700;border-radius:15px;min-height:52px;text-align:center}
+.tank{position:absolute;top:18px;height:56px;left:136px;right:12px;overflow:hidden;z-index:3;pointer-events:none}.tab .tank{left:calc(clamp(210px,31%,290px) + 190px);right:24px}.tank[hidden]{display:none}
+.tank svg{position:absolute;top:0;left:0;pointer-events:auto;cursor:pointer;will-change:transform}
+.dev.out{grid-template-columns:minmax(0,1fr)}.out .side{display:none}
+@media(max-width:560px){.top,.notes{display:none}.stage{padding:0;height:100%}.dev,.dev.tab{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}.scr{padding-top:20px}.tank{top:8px}.bar{padding-top:8px}}
+</style>
+<main class="stage">
+  <div class="dev" id="dev" data-look="auto"><aside class="side" id="side"></aside><section class="main" id="main"></section><div class="tank" id="tank" aria-hidden="true"></div></div>
+</main>
+
+<style>
+.notes{max-width:1100px;margin:auto;padding:0 20px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 40px}
+.notes h2{font-size:21px;margin:8px 0}.notes ul{margin:0;padding-inline-start:20px}
+</style>
+<section class="notes">
+  <div><h2>跟现在的网页不同的地方</h2><ul><li>常用的四个入口放在底部，大拇指按得到</li><li>画面只留标题、内容和一个橙色重点</li><li>格式按钮放在屏幕下方，不用记斜线指令</li><li>平板左边一直看得到全部页面</li><li>小动物只在主页上方游，点一下会冲出去，设置里可以关</li></ul></div>
+  <div><h2>这份草稿还没有的</h2><ul><li>没有连接真的账号和笔记</li><li>改动只在这一页里，关掉就没了</li><li>离线写作和附件只画了位置，还没做</li></ul></div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P='<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="light-dark(#fff,#1f1f1f)" style="fill:light-dark(#fff,#1f1f1f)"/><path d="M171 392V120H257A84 84 0 0 1 257 288H171" fill="none" stroke="#ff7a1a" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const I=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ic={home:I('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z'),doc:I('M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h4M9 13h6M9 17h4'),find:I('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21'),todo:I('M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 12l3 3 5-6'),me:I('M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6'),add:I('M12 5v14M5 12h14'),back:I('M15 5l-7 7 7 7'),star:I('M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z'),bin:I('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'),sub:I('M12 5v14M5 12h14'),x:I('M6 6l12 12M18 6L6 18')};
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d},key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const KEYS="home search todo me new starred other untitled pages noPages findPh recent noHit addTodo noTodo undo trashed deleted acct sync synced look auto light dark lang zoo fish squid crab offline notYet logout delAcc delMsg text heading list callout ph saved saving welcome user pass login bad hint inside subs zooOn zooOff star back remove account".split(' '),NAMES={en:'English',zh:'中文',ms:'Bahasa Melayu',ta:'தமிழ்',de:'Deutsch',hu:'Magyar',es:'Español'},TR={"en": "Home|Search|To-do|Me|New page|Starred|Other pages|Untitled|Pages|No pages yet. Tap plus to write the first one.|Search titles and text|Recently opened|Nothing found. Try another word.|Add a task|Nothing for this day.|Undo|Moved to trash|Deleted|Demo account|Sync|Just now|Appearance|Auto|Light|Dark|Language|Animals|Fish|Squid|Crab|Write offline|Not built yet|Sign out|Delete account|The real app asks first, then deletes the account and all notes|Text|Heading|List|Callout|Write something|Saved|Saving|Welcome back|User name|Password|Sign in|Wrong user name or password|Demo sign-in: admin / admin|in|Subpages|Animals swim at the top of Home|Animals are off|Star|Back|Move to trash|Account",
+"zh": "主页|搜索|待办|我的|新页面|星标|其他页面|未命名|页面|还没有页面。按加号写第一页。|搜索标题或内容|最近打开|找不到。换个字试试。|加一件事|这一天没有事情。|撤销|已移到垃圾桶|已删除|示范账号|同步|刚刚|外观|自动|浅色|深色|语言|小动物|鱼|鱿鱼|螃蟹|离线也能写|还没做|退出登录|删除账号|真的 app 会先确认，再删除账号和全部笔记|文字|标题|列表|重点框|写点什么|已保存|保存中|欢迎回来|用户名|密码|登录|用户名或密码不对|示范登录：admin / admin|在|子页面|小动物会在主页上面游|小动物已关掉|星标|返回|移到垃圾桶|账号",
+"ms": "Utama|Cari|Tugasan|Saya|Halaman baharu|Berbintang|Halaman lain|Tanpa tajuk|Halaman|Belum ada halaman. Tekan tambah untuk mula menulis.|Cari tajuk dan teks|Dibuka baru-baru ini|Tiada hasil. Cuba perkataan lain.|Tambah tugasan|Tiada apa-apa pada hari ini.|Buat asal|Dialih ke tong sampah|Dipadam|Akaun demo|Segerak|Sebentar tadi|Paparan|Auto|Cerah|Gelap|Bahasa|Haiwan|Ikan|Sotong|Ketam|Tulis di luar talian|Belum dibina|Log keluar|Padam akaun|Aplikasi sebenar akan bertanya dahulu, kemudian memadam akaun dan semua nota|Teks|Tajuk|Senarai|Kotak penting|Tulis sesuatu|Disimpan|Menyimpan|Selamat kembali|Nama pengguna|Kata laluan|Log masuk|Nama pengguna atau kata laluan salah|Log masuk demo: admin / admin|dalam|Subhalaman|Haiwan berenang di atas Utama|Haiwan dimatikan|Bintang|Kembali|Alih ke tong sampah|Akaun",
+"ta": "முகப்பு|தேடல்|பணிகள்|நான்|புதிய பக்கம்|நட்சத்திரமிட்டவை|மற்ற பக்கங்கள்|தலைப்பில்லை|பக்கங்கள்|இன்னும் பக்கங்கள் இல்லை. கூட்டல் குறியைத் தட்டவும்.|தலைப்பு, உரையில் தேடு|சமீபத்தில் திறந்தவை|எதுவும் இல்லை. வேறு சொல்லை முயலவும்.|பணியைச் சேர்|இந்த நாளில் எதுவும் இல்லை.|செயல்தவிர்|குப்பைக்கு நகர்த்தப்பட்டது|நீக்கப்பட்டது|மாதிரி கணக்கு|ஒத்திசைவு|இப்போது|தோற்றம்|தானியங்கு|ஒளி|இருள்|மொழி|விலங்குகள்|மீன்|கணவாய்|நண்டு|இணையமின்றி எழுது|இன்னும் இல்லை|வெளியேறு|கணக்கை நீக்கு|உண்மையான செயலி முதலில் கேட்டு, பின் கணக்கையும் குறிப்புகளையும் நீக்கும்|உரை|தலைப்பு|பட்டியல்|முக்கியம்|எதையாவது எழுதுங்கள்|சேமிக்கப்பட்டது|சேமிக்கிறது|மீண்டும் வருக|பயனர் பெயர்|கடவுச்சொல்|உள்நுழை|பயனர் பெயர் அல்லது கடவுச்சொல் தவறு|மாதிரி உள்நுழைவு: admin / admin|உள்ளே|துணைப் பக்கங்கள்|விலங்குகள் முகப்பின் மேலே நீந்தும்|விலங்குகள் நிறுத்தப்பட்டன|நட்சத்திரம்|பின்|குப்பைக்கு நகர்த்து|கணக்கு",
+"de": "Start|Suche|Aufgaben|Ich|Neue Seite|Markiert|Andere Seiten|Ohne Titel|Seiten|Noch keine Seiten. Mit Plus die erste schreiben.|Titel und Text suchen|Zuletzt geöffnet|Nichts gefunden. Anderes Wort versuchen.|Aufgabe hinzufügen|Nichts an diesem Tag.|Rückgängig|In den Papierkorb verschoben|Gelöscht|Demokonto|Abgleich|Gerade eben|Darstellung|Auto|Hell|Dunkel|Sprache|Tiere|Fisch|Kalmar|Krabbe|Offline schreiben|Noch nicht gebaut|Abmelden|Konto löschen|Die echte App fragt nach und löscht dann Konto und alle Notizen|Text|Titel|Liste|Hinweis|Etwas schreiben|Gespeichert|Speichert|Willkommen zurück|Benutzername|Passwort|Anmelden|Benutzername oder Passwort falsch|Demo-Anmeldung: admin / admin|in|Unterseiten|Tiere schwimmen oben auf der Startseite|Tiere sind aus|Markieren|Zurück|In den Papierkorb|Konto",
+"hu": "Kezdőlap|Keresés|Teendők|Én|Új oldal|Csillagozott|Többi oldal|Névtelen|Oldalak|Még nincs oldal. A plusszal írhatod az elsőt.|Keresés címben és szövegben|Legutóbb megnyitott|Nincs találat. Próbálj más szót.|Teendő hozzáadása|Erre a napra nincs semmi.|Visszavonás|Lomtárba helyezve|Törölve|Bemutató fiók|Szinkronizálás|Épp most|Megjelenés|Auto|Világos|Sötét|Nyelv|Állatok|Hal|Tintahal|Rák|Írás offline|Még nincs kész|Kijelentkezés|Fiók törlése|Az igazi alkalmazás rákérdez, majd törli a fiókot és a jegyzeteket|Szöveg|Címsor|Lista|Kiemelés|Írj valamit|Mentve|Mentés|Üdv újra|Felhasználónév|Jelszó|Bejelentkezés|Hibás felhasználónév vagy jelszó|Bemutató belépés: admin / admin|itt:|Aloldalak|Az állatok a kezdőlap tetején úsznak|Az állatok ki vannak kapcsolva|Csillag|Vissza|Lomtárba|Fiók",
+"es": "Inicio|Buscar|Tareas|Yo|Página nueva|Destacadas|Otras páginas|Sin título|Páginas|Aún no hay páginas. Toca más para escribir la primera.|Buscar en títulos y texto|Abiertas hace poco|Sin resultados. Prueba otra palabra.|Añadir tarea|Nada para este día.|Deshacer|Movida a la papelera|Eliminada|Cuenta de prueba|Sincronización|Ahora mismo|Apariencia|Auto|Claro|Oscuro|Idioma|Animales|Pez|Calamar|Cangrejo|Escribir sin conexión|Aún no está|Cerrar sesión|Eliminar cuenta|La app real pregunta antes y luego elimina la cuenta y todas las notas|Texto|Título|Lista|Destacado|Escribe algo|Guardado|Guardando|Hola de nuevo|Usuario|Contraseña|Entrar|Usuario o contraseña incorrectos|Acceso de prueba: admin / admin|en|Subpáginas|Los animales nadan arriba en Inicio|Animales desactivados|Destacar|Volver|Mover a la papelera|Cuenta"};
+const DICT=Object.fromEntries(Object.entries(TR).map(([l,v])=>[l,Object.fromEntries(v.split('|').map((x,i)=>[KEYS[i],x]))]));
+const L=k=>DICT[S.lang][k];
+// The phone's own language when Pelina has it, otherwise English.
+const own=(navigator.languages||[navigator.language||'en']).map(l=>l.slice(0,2).toLowerCase()).find(l=>DICT[l])||'en';
+const ago=n=>{const x=new Intl.RelativeTimeFormat(S.lang,{numeric:'auto'}).format(-n,'day');return x[0].toLocaleUpperCase(S.lang)+x.slice(1)};
+const pick=id=>`<select id="${id}" class="lang" aria-label="${L('lang')}">${Object.entries(NAMES).map(([k,n])=>`<option value="${k}" ${S.lang===k?'selected':''}>${n}</option>`).join('')}</select>`;
+let S={lang:own,zoo:['fish','squid','crab'],dev:'phone',look:'auto',view:'home',cur:null,q:'',day:key(day(0)),out:true,n:100,
+pages:[
+{id:1,t:'Monday team meeting',s:1,tag:['Meeting'],w:0,b:[['call','Decision: two weeks of internal testing first.'],['h','Discussed'],['li','The new sign-in page is ready'],['li','Attachments move to the new storage'],['h','Follow up'],['todo','Send the notes to everyone',1],['todo','Book Thursday with the client'],['todo','Prepare the feedback sheet']]},
+{id:2,t:'Project plan',s:1,tag:['Project'],w:1,b:[['p','Goal: the phone version is done in the first quarter.'],['h','Steps'],['todo','Agree on the screens',1],['todo','Build a version that signs in'],['todo','Five colleagues try it']]},
+{id:3,p:2,t:'Screen list',tag:[],w:1,b:[['li','Notes'],['li','Search'],['li','To-do'],['li','Settings']]},
+{id:4,t:'Client call tips',tag:['Client'],w:4,b:[['p','Ask how they take notes today before showing the product.']]},
+{id:5,t:'Office supplies',tag:[],w:8,b:[['todo','Two boxes of paper'],['todo','Whiteboard pens',1]]}],
+todos:[{id:1,x:'Send meeting notes',d:key(day(0))},{id:2,x:'Reply to the client',d:key(day(0)),k:1},{id:3,x:'Prepare the afternoon briefing',d:key(day(0))},{id:4,x:'Hand in expenses',d:key(day(1))},{id:5,x:'Project review',d:key(day(3))}]};
+const ART={
+fish:['26 16',`<path d='M18 6.5 L26 8 L18 9.5 z' fill='#7cc0f5'/><path d='M4 8 L0 3.5 L1.6 8 L0 12.5 z' fill='#1f6fb0'/><ellipse cx='11' cy='8' rx='8' ry='4.2' fill='#2b8fe0'/><ellipse cx='11' cy='9.4' rx='5.5' ry='2' fill='#bfe0ff'/><path d='M9 4 L12 1.2 L14.5 4 z' fill='#1f6fb0'/><path d='M11 11 L9 15 L13.5 11.5 z' fill='#1a5f98'/><circle cx='15' cy='7' r='1.4' fill='#fff'/><circle cx='15.2' cy='7' r='.85' fill='#08283f'/>`],
+squid:['26 18',`<path d='M9 9 q-5 0 -8 3 M9 10.5 q-5 2 -8 3 M9 7.5 q-5 -1 -8 -2 M9 11.5 q-4 3 -6 5 M9 6.5 q-4 -2 -6 -5' stroke='#c23b7a' stroke-width='1.5' fill='none' stroke-linecap='round'/><path d='M8 9 Q13 2.4 22 6 Q26 9 22 12 Q13 15.6 8 9 Z' fill='#ec5a9e'/><ellipse cx='16' cy='7.6' rx='5' ry='1.9' fill='#ff9ecb'/><circle cx='12' cy='8.6' r='1.9' fill='#fff'/><circle cx='12.5' cy='8.6' r='1' fill='#3a1030'/>`],
+crab:['24 18',`<g fill='#b9603c'><path d='M6.8 13h1.8v4.2H6.8zM9.4 13h1.8v4.2H9.4zM12.8 13h1.8v4.2h-1.8zM15.4 13h1.8v4.2h-1.8zM2 7.4h3.4v2.2H2zM18.6 7.4H22v2.2h-3.4z'/></g><path fill='#cf7a55' d='M.2 4.8h2.6v7.4H.2v-1.9h1.3V6.7H.2zM23.8 4.8h-2.6v7.4h2.6v-1.9h-1.3V6.7h1.3zM3.4 6.8h17.2v4.4H3.4zM5 2.6h14V13H5z'/><path fill='#1c0d06' d='M8.2 4.4h1.7v3.2H8.2zM14.1 4.4h1.7v3.2h-1.7z'/>`]};
+let zoo=[],zk='';const still=matchMedia('(prefers-reduced-motion:reduce)');
+// Small animals swim in the empty strip beside the logo, on the home screen only.
+function swim(){const t=$('tank'),show=S.zoo.length&&!S.out&&!S.cur&&S.view==='home';t.hidden=!show;const k=S.zoo.join()+S.dev;if(!show||k===zk)return;zk=k;
+ const w=t.clientWidth||200,n=S.dev==='tab'?6:3;t.innerHTML='';
+ zoo=Array.from({length:n},(_,i)=>{const a=S.zoo[i%S.zoo.length],[b,g]=ART[a],q=i%3===0?36:28;t.insertAdjacentHTML('beforeend',`<svg width="${q}" height="${q*.7}" viewBox="0 0 ${b}">${g}</svg>`);
+  const c={el:t.lastChild,a,q,x:(i+.3)*w/n,y:a==='crab'?34:4+i*9%26,v:(a==='crab'?9:16)+i*3,d:i%2?-1:1,r:0,p:i};c.el.addEventListener('click',()=>{c.r=1;c.d*=-1});return c});place(0)}
+function place(dt){const w=$('tank').clientWidth;for(const c of zoo){c.p+=dt*2;c.r=Math.max(0,c.r-dt*.8);c.x+=c.d*c.v*(1+c.r*9)*dt;if(c.x<0){c.x=0;c.d=1}if(c.x>w-c.q){c.x=Math.max(0,w-c.q);c.d=-1}
+ const y=c.y+(c.a==='crab'?-Math.abs(Math.sin(c.r*9))*16*c.r:Math.sin(c.p)*3);c.el.style.transform=`translate(${c.x}px,${y}px) scaleX(${c.d})`}}
+let t0=0;const tick=t=>{const dt=Math.min(.05,(t-t0)/1000);t0=t;if(!still.matches&&!$('tank').hidden)place(dt);requestAnimationFrame(tick)};requestAnimationFrame(tick);
+let undo=null,timer=0,last=null;
+const pg=id=>S.pages.find(p=>p.id===id),act=(a,v='')=>`data-a="${a}" data-v="${v}"`;
+const TAB=[['home','home'],['find','search'],['todo','todo'],['me','me']];
+const row=(p,sub)=>`<div class="row"><button class="go" ${act('open',p.id)}><i>${ic.doc}</i><span><b>${sub||esc(p.t||L('untitled'))}</b><small>${ago(p.w)}${pg(p.p)?' · '+L('inside')+' '+esc(pg(p.p).t):''}</small></span></button><button class="ib ${p.s?'on fill':''}" ${act('star',p.id)} aria-label="${L('star')} ${esc(p.t)}" aria-pressed="${!!p.s}">${ic.star}</button></div>`;
+const V={
+home(){const s=S.pages.filter(p=>p.s);return `<div class="scr"><div class="logo">${P}Pelina</div><h2>${L('pages')}</h2>${s.length?`<h3>${L('starred')}</h3>${s.map(p=>row(p)).join('')}`:''}<h3>${L('other')}</h3>${S.pages.filter(p=>!p.s).map(p=>row(p)).join('')||`<p class="empty">${L('noPages')}</p>`}</div>`},
+find(){return `<div class="scr"><h2>${L('search')}</h2><div class="field"><input id="q" type="search" placeholder="${L('findPh')}" aria-label="${L('search')}" value="${esc(S.q)}"></div><div id="res">${hits()}</div></div>`},
+todo(){const l=S.todos.filter(t=>t.d===S.day);return `<div class="scr"><h2>${L('todo')}</h2><div class="week">${[0,1,2,3,4,5,6].map(n=>{const d=day(n),k=key(d);return `<button class="${k===S.day?'sel':''} ${S.todos.some(t=>t.d===k&&!t.k)?'has':''}" ${act('day',k)} aria-pressed="${k===S.day}">${d.toLocaleDateString(S.lang,{weekday:'short'})}<b>${d.getDate()}</b></button>`}).join('')}</div><form id="tf" class="field"><input id="tx" placeholder="${L('addTodo')}" aria-label="${L('addTodo')}"><button class="ib on" aria-label="${L('addTodo')}">${ic.add}</button></form><div style="margin-top:10px">${l.map(t=>`<div class="row"><button class="ck" role="checkbox" aria-checked="${!!t.k}" aria-label="${esc(t.x)}" ${act('tick',t.id)}></button><b style="flex:1" class="${t.k?'done':''}">${esc(t.x)}</b><button class="ib" ${act('tdel',t.id)} aria-label="${L('remove')} ${esc(t.x)}">${ic.x}</button></div>`).join('')||`<p class="empty">${L('noTodo')}</p>`}</div></div>`},
+me(){return `<div class="scr"><h2>${L('me')}</h2><div class="set"><div><span>${L('acct')}</span><span>admin</span></div><div><span>${L('sync')}</span><span>${L('synced')}</span></div></div><div class="set"><div><span>${L('look')}</span><div class="look">${['auto','light','dark'].map(k=>[k,L(k)]).map(([k,n])=>`<button ${act('look',k)} aria-pressed="${S.look===k}">${n}</button>`).join('')}</div></div><div><span>${L('lang')}</span>${pick('lg')}</div><div><span>${L('zoo')}</span><div class="look">${['fish','squid','crab'].map(k=>[k,L(k)]).map(([k,n])=>`<button ${act('zoo',k)} aria-pressed="${S.zoo.includes(k)}">${n}</button>`).join('')}</div></div><div><span>${L('offline')}</span><span>${L('notYet')}</span></div></div><div class="set"><button ${act('out')}><span>${L('logout')}</span></button><button class="warn" ${act('say')}><span>${L('delAcc')}</span></button></div></div>`},
+page(){const p=pg(S.cur);return `<div class="bar"><button class="ib" ${act('back')} aria-label="${L('back')}">${ic.back}</button><span id="sv">${L('saved')}</span><button class="ib ${p.s?'on fill':''}" ${act('star',p.id)} aria-label="${L('star')}" aria-pressed="${!!p.s}">${ic.star}</button><button class="ib" ${act('del',p.id)} aria-label="${L('remove')}">${ic.bin}</button></div><div class="scr" style="padding-top:12px;padding-bottom:30px"><div class="title" id="ti" contenteditable="plaintext-only" role="textbox" aria-label="${L('heading')}" data-ph="${L('untitled')}">${esc(p.t)}</div>${p.tag.length?`<div class="chips">${p.tag.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}<div id="bl">${p.b.map(blk).join('')}</div>${S.pages.filter(c=>c.p===p.id).length?`<h3>${L('subs')}</h3>${S.pages.filter(c=>c.p===p.id).map(c=>row(c)).join('')}`:''}</div><div class="tool" role="toolbar" aria-label="${L('text')}">${[['p',L('text')],['h',L('heading')],['todo',L('todo')],['li',L('list')],['call',L('callout')]].map(([k,n])=>`<button ${act('fmt',k)}>${n}</button>`).join('')}</div>`}};
+const blk=(b,i)=>`<div class="blk ${b[0]}">${b[0]==='todo'?`<button class="ck" role="checkbox" aria-checked="${!!b[2]}" aria-label="${esc(b[1])}" ${act('btick',i)}></button>`:''}<div contenteditable="plaintext-only" role="textbox" aria-label="${L('text')}" data-i="${i}" data-ph="${L('ph')}" class="${b[2]?'done':''}">${esc(b[1])}</div></div>`;
+function hits(){const q=S.q.trim().toLowerCase();if(!q)return `<h3>${L('recent')}</h3>`+S.pages.slice(0,4).map(p=>row(p)).join('');
+ const hl=t=>{const k=t.toLowerCase().indexOf(q);return k<0?esc(t):esc(t.slice(0,k))+'<mark>'+esc(t.slice(k,k+q.length))+'</mark>'+esc(t.slice(k+q.length))};
+ const r=S.pages.map(p=>{const b=p.b.find(b=>b[1].toLowerCase().includes(q));return (p.t||'').toLowerCase().includes(q)?row(p,hl(p.t)):b?row(p,esc(p.t)+'<br><small>'+hl(b[1])+'</small>'):''}).join('');return r||`<p class="empty">${L('noHit')}</p>`}
+function draw(focus){const d=$('dev');d.className='dev'+(S.dev==='tab'?' tab':'')+(S.out?' out':'');d.dataset.look=S.look;d.lang=S.lang;$('b-phone').ariaPressed=S.dev==='phone';$('b-tab').ariaPressed=S.dev==='tab';
+ if(S.cur&&!pg(S.cur))S.cur=null;swim();
+ if(S.out){$('side').innerHTML='';$('main').innerHTML=`<form class="login" id="lf">${P}<h2 style="margin:6px 0">${L('welcome')}</h2><div class="field"><input id="un" autocomplete="off" autocapitalize="none" placeholder="${L('user')}" aria-label="${L('user')}"></div><div class="field"><input id="pw" type="password" autocomplete="off" placeholder="${L('pass')}" aria-label="${L('pass')}"></div><p id="le" class="warn" role="alert" hidden>${L('bad')}</p><button class="cta">${L('login')}</button><p class="hint">${L('hint')}</p>${pick('lg')}</form>`;return}
+ const v=S.cur?'page':S.view;
+ $('side').innerHTML=`<div class="logo" style="padding-inline:8px">${P}Pelina</div><div class="nav">${TAB.map(([k,n])=>`<button class="${!S.cur&&S.view===k?'on':''}" ${act('view',k)}>${ic[k]}${L(n)}</button>`).join('')}<button ${act('new')}>${ic.add}${L('new')}</button></div><h3>${L('pages')}</h3><div class="tree">${S.pages.filter(p=>!p.p||!pg(p.p)).map(p=>[p,...S.pages.filter(c=>c.p===p.id)].map((x,n)=>`<button class="${S.cur===x.id?'on':''}" style="${n?'padding-inline-start:34px':''}" ${act('open',x.id)}><i>${ic.doc}</i><span>${esc(x.t||L('untitled'))}</span></button>`).join('')).join('')}</div>`;
+ const tabs=TAB.map(([k,n])=>`<button class="${S.view===k?'on':''}" ${act('view',k)}>${ic[k]}<span>${L(n)}</span></button>`);tabs.splice(2,0,`<button class="add" ${act('new')} aria-label="${L('new')}">${ic.add}</button>`);
+ $('main').innerHTML=V[v]()+(S.cur?'':`<nav class="tabs" aria-label="Pelina">${tabs.join('')}</nav>`)+'<div class="toast" id="toast" role="status" hidden></div>';
+ if(focus!=null){const e=document.querySelector(`[data-i="${focus}"]`)||$(focus);if(e){e.focus();const r=getSelection();if(e.isContentEditable){r.selectAllChildren(e);r.collapseToEnd()}}}}
+function toast(t,u){undo=u||null;const e=$('toast');if(!e)return;e.innerHTML=`<span>${esc(t)}</span>${u?`<button ${act('undo')}>${L('undo')}</button>`:''}`;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{e.hidden=true},5000)}
+let st=0;const saved=()=>{const s=$('sv');if(!s)return;s.textContent=L('saving');clearTimeout(st);st=setTimeout(()=>{s.textContent=L('saved')},700)};
+const A={
+view(v){S.view=v;S.cur=null;draw()},open(v){S.cur=+v;last=null;draw()},back(){S.cur=null;draw()},
+star(v){const p=pg(+v);p.s=!p.s;const y=document.querySelector('.scr')?.scrollTop;draw();document.querySelector('.scr').scrollTop=y},
+new(){const p={id:++S.n,t:'',tag:[],w:0,b:[['p','']]};S.pages.unshift(p);S.cur=p.id;draw('ti')},
+del(v){const k=S.pages.findIndex(p=>p.id===+v),p=S.pages[k];S.pages.splice(k,1);S.cur=null;draw();toast(L('trashed'),()=>{S.pages.splice(k,0,p);draw()})},
+undo(){const u=undo;undo=null;u&&u()},zoo(v){S.zoo=S.zoo.includes(v)?S.zoo.filter(k=>k!==v):[...S.zoo,v];draw();toast(S.zoo.length?L('zooOn'):L('zooOff'))},say(){toast(L('delMsg'))},look(v){S.look=v;draw()},out(){S.out=true;S.cur=null;draw()},
+day(v){S.day=v;draw()},tick(v){const t=S.todos.find(t=>t.id===+v);t.k=!t.k;draw()},
+tdel(v){const k=S.todos.findIndex(t=>t.id===+v),t=S.todos[k];S.todos.splice(k,1);draw();toast(L('deleted'),()=>{S.todos.splice(k,0,t);draw()})},
+btick(v){const b=pg(S.cur).b[+v];b[2]=!b[2];const y=document.querySelector('.scr').scrollTop;draw();document.querySelector('.scr').scrollTop=y;saved()},
+fmt(k){const b=pg(S.cur).b;if(last!=null&&b[last]){b[last][0]=k;if(k!=='todo')b[last][2]=0;draw(last)}else{b.push([k,'']);last=b.length-1;draw(last)}saved()}};
+$('dev').addEventListener('mousedown',e=>{if(e.target.closest('.tool'))e.preventDefault()});
+$('dev').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)});
+$('dev').addEventListener('focusin',e=>{if(e.target.dataset.i!=null)last=+e.target.dataset.i;else if(e.target.id==='ti')last=null});
+$('dev').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;$('res').innerHTML=hits()}else if(t.id==='ti'){pg(S.cur).t=t.textContent.trim();saved()}else if(t.dataset.i!=null){pg(S.cur).b[+t.dataset.i][1]=t.textContent;saved()}});
+$('dev').addEventListener('keydown',e=>{const t=e.target;if(e.isComposing||!t.isContentEditable)return;const b=pg(S.cur).b;
+ if(e.key==='Enter'){e.preventDefault();const i=t.id==='ti'?-1:+t.dataset.i,k=i>=0&&['todo','li'].includes(b[i][0])?b[i][0]:'p';if(i>=0&&k!=='p'&&!b[i][1]){b[i][0]='p';draw(i);return}b.splice(i+1,0,[k,'']);draw(i+1);saved()}
+ else if(e.key==='Backspace'&&t.dataset.i!=null&&!t.textContent&&b.length>1){e.preventDefault();const i=+t.dataset.i;b.splice(i,1);draw(Math.max(0,i-1));saved()}});
+$('dev').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='tf'){const x=$('tx').value.trim();if(x){S.todos.push({id:++S.n,x,d:S.day});draw('tx')}}else if($('un').value.trim().toLowerCase()==='admin'&&$('pw').value==='admin'){S.out=false;S.view='home';draw()}else{$('le').hidden=false;$('pw').value='';$('pw').focus()}});
+$('dev').addEventListener('change',e=>{if(e.target.id==='lg'){S.lang=e.target.value;draw('lg')}});
+$('b-phone').onclick=()=>{S.dev='phone';draw()};$('b-tab').onclick=()=>{S.dev='tab';draw()};
+// Raise V0 whenever the shape of S changes, so an update never restores old data.
+const V0=3,start=d=>{if(d&&d.S&&d.v===V0)S={...S,...d.S};draw()};const h=window.claude?.hot;h?.snapshot?.(()=>({S,v:V0}));h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
