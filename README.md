@@ -1,6 +1,6 @@
-# YMCA — a Notion-style collaborative workspace
+# Lapi — a Notion-style collaborative workspace
 
-YMCA is a self-hosted, block-based knowledge workspace: create nested pages, write
+Lapi (formerly YMCA) is a self-hosted, block-based knowledge workspace: create nested pages, write
 with a rich block editor, organise with tags, collaborate inside workspaces with
 role-based access, publish pages to the web, and keep a full revision history.
 

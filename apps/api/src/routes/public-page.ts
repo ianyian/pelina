@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { randomBytes } from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
 
 function jsonToHtml(node: Record<string, unknown>): string {
@@ -98,9 +99,9 @@ function sanitizeUrl(raw: string): string {
 
 type PublicAttachment = { id: string; originalName: string; size: number };
 
-function renderPublicPage(title: string, icon: string | null, tags: string[], bodyHtml: string, publishedAt: Date | null, publishTheme: string, webOrigin: string, attachments: PublicAttachment[]): string {
+function renderPublicPage(title: string, icon: string | null, tags: string[], bodyHtml: string, publishedAt: Date | null, publishTheme: string, webOrigin: string, attachments: PublicAttachment[], nonce: string): string {
   const displayTitle = escapeHtml(title || 'Untitled');
-  const iconHtml = icon ? `<span class="page-icon">${icon}</span>` : '';
+  const iconHtml = icon ? `<span class="page-icon">${escapeHtml(icon)}</span>` : '';
   const dateStr = publishedAt
     ? new Date(publishedAt).toLocaleString('en-US', {
         year: 'numeric', month: 'long', day: 'numeric',
@@ -173,7 +174,7 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${displayTitle}</title>
-  <meta name="description" content="A shared page from YMCA workspace">
+  <meta name="description" content="A shared page from Lapi workspace">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -354,8 +355,8 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
 
   <nav class="topbar">
     <a href="${webOrigin}" class="topbar-brand">
-      <div class="topbar-logo">Y</div>
-      <span class="topbar-name">YMCA</span>
+      <div class="topbar-logo">L</div>
+      <span class="topbar-name">Lapi</span>
     </a>
     <span class="topbar-badge">Published page</span>
   </nav>
@@ -377,14 +378,14 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
     </div>
 
     <footer class="page-footer">
-      <span>Created with YMCA Workspace</span>
+      <span>Created with Lapi Workspace</span>
       <span>${dateStr}</span>
     </footer>
   </div>
 
   <div class="fish-field" id="fish-field" aria-hidden="true"></div>
 
-  <script>
+  <script nonce="${nonce}">
   // Fish bait-ball — a standalone port of the app's "many" (14+) fish shoal:
   // mixed sizes, one shared heading, slight per-fish pace variance, turning as
   // a group at the walls. Mobile gets a single fish (performance), and the
@@ -500,7 +501,7 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const { shareToken } = request.params as { shareToken: string };
 
-      // Web UI origin for "Back to YMCA" links (set APP_URL in production).
+      // Web UI origin for "Back to Lapi" links (set APP_URL in production).
       const webOrigin = process.env.APP_URL ?? 'http://localhost:5173';
 
       const page = await prisma.page.findUnique({
@@ -528,7 +529,7 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
             <style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f7f6f3;}
             .box{text-align:center;color:#37352f;} h1{font-size:2rem;margin-bottom:8px;} p{color:#9b9a97;}</style>
             </head><body><div class="box"><h1>404</h1><p>This page is not published or does not exist.</p>
-            <a href="${webOrigin}" style="color:#2383e2;font-size:14px;margin-top:16px;display:inline-block;">Back to YMCA</a>
+            <a href="${webOrigin}" style="color:#2383e2;font-size:14px;margin-top:16px;display:inline-block;">Back to Lapi</a>
             </div></body></html>`);
       }
 
@@ -538,12 +539,18 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
         select: { id: true, originalName: true, size: true },
       });
 
+      const nonce = randomBytes(16).toString('base64');
       const bodyHtml = jsonToHtml(page.content as Record<string, unknown>);
-      const html = renderPublicPage(page.title, page.icon, page.tags, bodyHtml, page.publishedAt, page.publishTheme, webOrigin, attachments);
+      const html = renderPublicPage(page.title, page.icon, page.tags, bodyHtml, page.publishedAt, page.publishTheme, webOrigin, attachments, nonce);
 
       return reply
         .status(200)
         .header('content-type', 'text/html; charset=utf-8')
+        .header(
+          'content-security-policy',
+          `default-src 'none'; img-src 'self' https: http: data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+        )
+        .header('x-content-type-options', 'nosniff')
         .send(html);
     },
   );

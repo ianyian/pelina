@@ -2,10 +2,16 @@ import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../auth/require-auth.js';
 import { buildPageTree } from '../domain/tree.js';
+import { LIST_ACCESS_SELECT, canViewListedPage } from '../lib/page-access.js';
+import type { WorkspaceRole } from '../domain/roles.js';
 
 // Load one workspace's page tree (with the user's stars merged in). The two
 // queries are independent, so they run in parallel instead of sequentially.
-async function loadWorkspaceTree(userId: string, workspaceId: string) {
+async function loadWorkspaceTree(
+  userId: string,
+  workspaceId: string,
+  workspaceRole: WorkspaceRole,
+) {
   const [pages, stars] = await Promise.all([
     prisma.page.findMany({
       where: { workspaceId },
@@ -18,6 +24,7 @@ async function loadWorkspaceTree(userId: string, workspaceId: string) {
         deletedAt: true,
         tags: true,
         updatedAt: true,
+        ...LIST_ACCESS_SELECT,
       },
       orderBy: { createdAt: 'asc' },
     }),
@@ -28,7 +35,8 @@ async function loadWorkspaceTree(userId: string, workspaceId: string) {
   ]);
 
   const starredIds = new Set(stars.map((s) => s.pageId));
-  const serialized = pages.map((p) => ({
+  const visible = pages.filter((p) => canViewListedPage(userId, workspaceRole, p));
+  const serialized = visible.map(({ permissions: _p, creatorId: _c, ...p }) => ({
     ...p,
     isStarred: starredIds.has(p.id),
     updatedAt: p.updatedAt.toISOString(),
@@ -65,7 +73,7 @@ export async function registerTreeRoutes(app: FastifyInstance) {
         });
       }
 
-      const tree = await loadWorkspaceTree(user.id, workspaceId);
+      const tree = await loadWorkspaceTree(user.id, workspaceId, membership.role);
       return reply.send({ tree });
     },
   );
@@ -97,7 +105,7 @@ export async function registerTreeRoutes(app: FastifyInstance) {
       return reply.send({ workspaces, activeWorkspaceId: null, tree: [] });
     }
 
-    const tree = await loadWorkspaceTree(user.id, first.id);
+    const tree = await loadWorkspaceTree(user.id, first.id, first.role);
     return reply.send({ workspaces, activeWorkspaceId: first.id, tree });
   });
 }

@@ -168,6 +168,8 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
       reply
         .header('content-type', attachment.mimetype)
         .header('x-content-type-options', 'nosniff')
+        // An SVG opened directly is a document and could run scripts on this origin.
+        .header('content-security-policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'")
         .header('cache-control', 'public, max-age=31536000, immutable')
         .header(
           'content-disposition',

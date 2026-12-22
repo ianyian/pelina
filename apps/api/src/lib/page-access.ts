@@ -1,7 +1,38 @@
 import type { Page } from "@prisma/client";
 import { prisma } from "./prisma.js";
 import { resolveEffectivePageRole } from "../domain/permissions.js";
-import type { PageRole, WorkspaceRole } from "../domain/roles.js";
+import type { PagePermissionRecord, PageRole, WorkspaceRole } from "../domain/roles.js";
+
+/** Columns a list query must select for `canViewListedPage`. */
+export const LIST_ACCESS_SELECT = {
+  creatorId: true,
+  permissions: {
+    select: {
+      userId: true,
+      workspaceRole: true,
+      pageRole: true,
+      isExplicitDeny: true,
+    },
+  },
+} as const;
+
+/**
+ * Whether a page returned by a list query (tree, search, trash) may be shown to
+ * the user. Lists must apply the same rules as opening the page, otherwise they
+ * leak titles and content of pages the user is denied.
+ */
+export function canViewListedPage(
+  userId: string,
+  workspaceRole: WorkspaceRole,
+  page: { creatorId: string; permissions?: PagePermissionRecord[] },
+): boolean {
+  return (
+    resolveEffectivePageRole(
+      { userId, workspaceRole, isPageCreator: page.creatorId === userId },
+      page.permissions ?? [],
+    ) !== null
+  );
+}
 
 export type PageAccessResult =
   | {

@@ -42,7 +42,7 @@ export function createServer() {
       level: process.env.NODE_ENV === "production" ? "info" : "debug",
     },
     genReqId: () => randomUUID(),
-    bodyLimit: 1024 * 1024 * 1024, // 1 GB — large pages with many images/docs
+    bodyLimit: 40 * 1024 * 1024, // 40 MB — a 25 MB attachment is ~34 MB as base64
   });
 
   // CORS: if CORS_ORIGINS is set, restrict to that allowlist; otherwise reflect
@@ -78,6 +78,14 @@ export function createServer() {
           ? 20
           : 300,
       timeWindow: "1 minute",
+      // On Render every request arrives from a proxy, so request.ip would put all
+      // users in one shared bucket. Its Cloudflare edge sets this header itself.
+      keyGenerator: (request) => {
+        const edgeIp = process.env.RENDER
+          ? request.headers["cf-connecting-ip"]
+          : undefined;
+        return typeof edgeIp === "string" && edgeIp ? edgeIp : request.ip;
+      },
       // Structured, machine-readable 429 so the client can localize the message
       // and show a precise "retry in N seconds". The plugin *throws* this value,
       // so it must be an Error carrying `statusCode` (otherwise the global error

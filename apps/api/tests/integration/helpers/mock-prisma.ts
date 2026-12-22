@@ -287,6 +287,7 @@ export const mockPrisma = {
     }),
     findFirst: async (_args: unknown) => mockState.resolvedSession,
     update: async (_args: unknown) => FIXTURES.session,
+    deleteMany: async (_args: unknown) => ({ count: 0 }),
   },
 
   workspaceMember: {

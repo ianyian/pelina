@@ -1,12 +1,12 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { getEnv } from "../config/env.js";
 
 // A single lazily-created transport, reused across requests. nodemailer handles
 // the parts a hand-rolled SMTP client gets wrong: STARTTLS on 587, implicit TLS
 // on 465, multiline greetings, AUTH negotiation, and header/body encoding.
-let transport: nodemailer.Transporter | null = null;
+let transport: Transporter | null = null;
 
-function getTransport(): nodemailer.Transporter | null {
+function getTransport(): Transporter | null {
   const env = getEnv();
   if (!env.SMTP_HOST) return null;
   if (transport) return transport;
@@ -45,11 +45,11 @@ export async function sendPasswordResetEmail(opts: {
 <body>
   <div class="card">
     <h1>Reset your password</h1>
-    <p>We received a request to reset your YMCA Workspace password. Click the button below to choose a new password.</p>
+    <p>We received a request to reset your Lapi Workspace password. Click the button below to choose a new password.</p>
     <a class="btn" href="${opts.resetUrl}">Reset password</a>
     <p class="link">Or copy this link: ${opts.resetUrl}</p>
     <p>This link expires in <strong>1 hour</strong>. If you didn't request this, you can safely ignore this email.</p>
-    <div class="footer">YMCA Workspace &mdash; <a href="${opts.appUrl}" style="color:#8b6f47">${opts.appUrl}</a></div>
+    <div class="footer">Lapi Workspace &mdash; <a href="${opts.appUrl}" style="color:#8b6f47">${opts.appUrl}</a></div>
   </div>
 </body>
 </html>`;
@@ -77,7 +77,7 @@ export async function sendPasswordResetEmail(opts: {
   await mailer.sendMail({
     from: env.SMTP_FROM,
     to: opts.to,
-    subject: "Reset your YMCA Workspace password",
+    subject: "Reset your Lapi Workspace password",
     html,
   });
   return { sent: true };

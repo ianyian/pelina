@@ -9,7 +9,8 @@ import react from "@vitejs/plugin-react";
 const buildId = Date.now().toString();
 
 export default defineConfig({
-  base: "/ymca/",
+  // GitHub Pages serves the site under /<repo name>/; the deploy workflow passes it.
+  base: process.env.VITE_BASE ?? "/ymca/",
   define: {
     __BUILD_ID__: JSON.stringify(buildId),
   },

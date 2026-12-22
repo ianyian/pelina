@@ -71,6 +71,25 @@ export async function registerMoveRoutes(app: FastifyInstance) {
             traceId: request.id,
           });
         }
+        // Walk up from the new parent; meeting the moved page means a cycle,
+        // which would make the whole branch vanish from the tree.
+        const seen = new Set<string>([newParentId]);
+        let ancestorId = parent.parentPageId;
+        while (ancestorId !== null && !seen.has(ancestorId)) {
+          if (ancestorId === id) {
+            return reply.status(400).send({
+              code: 'CIRCULAR_REFERENCE',
+              message: 'A page cannot be moved inside its own subpages',
+              traceId: request.id,
+            });
+          }
+          seen.add(ancestorId);
+          const ancestor = await prisma.page.findUnique({
+            where: { id: ancestorId },
+            select: { parentPageId: true },
+          });
+          ancestorId = ancestor?.parentPageId ?? null;
+        }
       }
 
       const moved = await prisma.page.update({

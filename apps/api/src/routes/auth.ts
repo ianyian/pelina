@@ -331,6 +331,11 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         where: { id: user.id },
         data: { passwordHash },
       });
+      // Sign out every other device, in case one of them is the reason for the
+      // password change.
+      await prisma.session.deleteMany({
+        where: { userId: user.id, id: { not: request.authSessionId } },
+      });
 
       return reply.status(200).send({ ok: true });
     },

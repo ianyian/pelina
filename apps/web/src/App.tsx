@@ -4,6 +4,7 @@ import {
   Node as TipTapNode,
   mergeAttributes,
   useEditor,
+  type Editor,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TaskList from "@tiptap/extension-task-list";
@@ -261,7 +262,9 @@ async function api<T = unknown>(
     if (res.status === 404)
       throw new Error(b?.message ?? T[_currentLang].err404);
     if (res.status >= 500) throw new Error(T[_currentLang].err500);
-    throw new Error(b?.message ?? `Error ${res.status}`);
+    throw Object.assign(new Error(b?.message ?? `Error ${res.status}`), {
+      code: b?.code,
+    });
   }
   // Count every successful API call as a transaction (drives the chart) and
   // pulse the transaction-monitor light bulb.
@@ -4334,7 +4337,7 @@ function ResetPasswordPage({ token }: { token: string }) {
             className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
             style={{ background: "var(--text-primary)" }}
           >
-            Y
+            L
           </div>
           <h1
             className='text-2xl font-bold'
@@ -6510,6 +6513,15 @@ export function App() {
   const [todoLoading, setTodoLoading] = useState(true);
   const todoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Page autosave. Unsaved content is always tied to the page it was typed in,
+  // so switching pages, going home or signing out can never drop it or write it
+  // to a different page.
+  const editorRef = useRef<Editor | null>(null);
+  const dirtyPageIdRef = useRef<string | null>(null);
+  const unsavedPagesRef = useRef<Map<string, unknown>>(new Map());
+  const pageVersionsRef = useRef<Map<string, number>>(new Map());
+  const pageSaveInFlightRef = useRef<Promise<void> | null>(null);
+  const flushPageSavesRef = useRef<(() => Promise<void>) | null>(null);
   const titleAreaRef = useRef<HTMLTextAreaElement>(null);
   const activeSurface = showComa
     ? "admin"
@@ -6821,8 +6833,12 @@ export function App() {
 
   async function handleLogout() {
     try {
+      await flushPageSaves();
       await api("/auth/logout", { method: "POST" }, csrf);
     } catch {}
+    // Never carry one person's unsaved text over to the next sign-in.
+    dirtyPageIdRef.current = null;
+    unsavedPagesRef.current.clear();
     setAuthToken(null);
     setUser(null);
     setCsrf("");
@@ -7062,12 +7078,17 @@ export function App() {
           Number(id) > Number(__BUILD_ID__) &&
           sessionStorage.getItem("ymca_updated_to") !== id
         ) {
-          sessionStorage.setItem("ymca_updated_to", id);
           // A plain location.reload() can re-serve the same cached index.html
           // (mobile browsers especially), leaving the app stuck on the old
           // bundle forever. Navigating to a ?v=<id> URL changes the cache key,
           // which forces a fresh HTML fetch that references the new bundle.
-          if (!stopped) {
+          await flushPageSavesRef.current?.();
+          if (
+            !stopped &&
+            !dirtyPageIdRef.current &&
+            unsavedPagesRef.current.size === 0
+          ) {
+            sessionStorage.setItem("ymca_updated_to", id);
             const url = new URL(window.location.href);
             url.searchParams.set("v", id);
             window.location.replace(url.toString());
@@ -7221,6 +7242,103 @@ export function App() {
 
   // ── Editor ──
 
+  // Move the editor's unsaved content into the per-page queue. Must run before
+  // the editor is given another page's content.
+  const captureUnsavedPage = useCallback(() => {
+    const id = dirtyPageIdRef.current;
+    if (id && editorRef.current) {
+      unsavedPagesRef.current.set(id, editorRef.current.getJSON());
+    }
+    dirtyPageIdRef.current = null;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = null;
+  }, []);
+
+  // Save everything in the queue, one request at a time so version numbers stay
+  // in order. Failed saves stay queued (except conflicts, which can't succeed).
+  const flushPageSaves = useCallback(async (): Promise<void> => {
+    captureUnsavedPage();
+    while (pageSaveInFlightRef.current) await pageSaveInFlightRef.current;
+    if (unsavedPagesRef.current.size === 0) return;
+
+    const run = async () => {
+      for (const [id, content] of [...unsavedPagesRef.current]) {
+        const isActive = () => activePageRef.current?.id === id;
+        try {
+          if (!csrfRef.current) throw new Error("Not signed in");
+          const body = JSON.stringify({
+            content,
+            expectedVersion: pageVersionsRef.current.get(id) ?? 1,
+          });
+          const r = await api<{ page: { version: number } }>(
+            `/pages/${id}/content`,
+            // keepalive lets the request outlive a closing tab; browsers cap
+            // such bodies at 64 KB.
+            { method: "PUT", body, keepalive: body.length < 20_000 },
+            csrfRef.current,
+          );
+          const version = r.page.version;
+          pageVersionsRef.current.set(id, version);
+          // Newer edits may have been queued while this request was running.
+          if (unsavedPagesRef.current.get(id) === content) {
+            unsavedPagesRef.current.delete(id);
+          }
+          setActivePage((prev) =>
+            prev && prev.id === id ? { ...prev, version } : prev,
+          );
+          if (isActive() && !dirtyPageIdRef.current) {
+            setSaveStatus("saved");
+            setTimeout(
+              () => setSaveStatus((s) => (s === "saved" ? "idle" : s)),
+              2500,
+            );
+          }
+        } catch (e) {
+          if ((e as { code?: string }).code === "VERSION_CONFLICT") {
+            unsavedPagesRef.current.delete(id);
+          }
+          setSaveStatus("error");
+          setToast(e instanceof Error ? e.message : "Save failed");
+        }
+      }
+    };
+    const p = run().finally(() => {
+      pageSaveInFlightRef.current = null;
+    });
+    pageSaveInFlightRef.current = p;
+    await p;
+  }, [captureUnsavedPage]);
+
+  useEffect(() => {
+    flushPageSavesRef.current = flushPageSaves;
+  }, [flushPageSaves]);
+
+  // Save straight away when the tab is hidden or closed, and warn before
+  // closing while something is still unsaved.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void flushPageSaves();
+    };
+    const onPageHide = () => void flushPageSaves();
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirtyPageIdRef.current || unsavedPagesRef.current.size > 0) {
+        void flushPageSaves();
+        e.preventDefault();
+      }
+    };
+    const onOnline = () => void flushPageSaves();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("online", onOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [flushPageSaves]);
+
   // Upload a pasted/dropped image to the attachment store, then insert an <img>
   // pointing at its URL. Avoids embedding base64 bytes in the document JSON.
   const insertImageFromFile = useCallback(
@@ -7296,46 +7414,38 @@ export function App() {
         return false;
       },
     },
-    onUpdate: ({ editor }) => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    onUpdate: () => {
+      const page = activePageRef.current;
+      if (!page) return;
+      dirtyPageIdRef.current = page.id;
       setSaveStatus("saving");
-      saveTimerRef.current = setTimeout(async () => {
-        const page = activePageRef.current;
-        if (!page) return;
-        const currentCsrf = csrfRef.current;
-        if (!currentCsrf) {
-          setSaveStatus("error");
-          return;
-        }
-        try {
-          await api(
-            `/pages/${page.id}/content`,
-            {
-              method: "PUT",
-              body: JSON.stringify({
-                content: editor.getJSON(),
-                expectedVersion: page.version,
-              }),
-            },
-            currentCsrf,
-          );
-          setActivePage((prev) =>
-            prev ? { ...prev, version: prev.version + 1 } : prev,
-          );
-          setSaveStatus("saved");
-          setTimeout(() => setSaveStatus("idle"), 2500);
-        } catch {
-          setSaveStatus("error");
-        }
-      }, 1800);
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => void flushPageSaves(), 1800);
     },
   });
+
+  editorRef.current = editor;
 
   // ── Page actions ──
 
   async function handleSelectPage(id: string) {
     try {
+      // Save the page being left (and this one, if it has queued edits) first.
+      await flushPageSaves();
       const r = await api<{ page: PageDetail }>(`/pages/${id}`, {}, csrf);
+      // Anything typed while the new page was loading belongs to the old page.
+      captureUnsavedPage();
+      const queued = unsavedPagesRef.current.get(id);
+      if (queued) {
+        // A failed save is still waiting: show it, not the older server copy.
+        r.page.content = queued as PageDetail["content"];
+      } else {
+        pageVersionsRef.current.set(id, r.page.version);
+      }
+      // Set now, not in an effect: loading content can emit an editor update.
+      activePageRef.current = r.page;
+      setSaveStatus("idle");
+      void flushPageSaves();
       setShowComa(false);
       setShowTodo(false);
       setActivePage(r.page);
@@ -7402,7 +7512,10 @@ export function App() {
   async function handleDeletePage(id: string) {
     try {
       await api(`/pages/${id}`, { method: "DELETE" }, csrf);
+      unsavedPagesRef.current.delete(id);
+      if (dirtyPageIdRef.current === id) dirtyPageIdRef.current = null;
       if (activePage?.id === id) {
+        activePageRef.current = null;
         setActivePage(null);
         editor?.commands.setContent("<p></p>");
       }
@@ -7568,7 +7681,7 @@ export function App() {
                 className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
                 style={{ background: "var(--text-primary)" }}
               >
-                Y
+                L
               </div>
               <h1
                 className='text-2xl font-bold'
@@ -7715,7 +7828,7 @@ export function App() {
               className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
               style={{ background: "#2383e2", boxShadow: "0 2px 8px rgba(35,131,226,0.35)" }}
             >
-              Y
+              L
             </div>
             <h1
               className='text-2xl font-bold'

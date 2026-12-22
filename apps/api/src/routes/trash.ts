@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../auth/require-auth.js';
-import { resolvePageAccess } from '../lib/page-access.js';
+import { LIST_ACCESS_SELECT, canViewListedPage, resolvePageAccess } from '../lib/page-access.js';
 import { canEdit } from '../domain/permissions.js';
 
 export async function registerTrashRoutes(app: FastifyInstance) {
@@ -126,9 +126,24 @@ export async function registerTrashRoutes(app: FastifyInstance) {
       const pages = await prisma.page.findMany({
         where: { workspaceId, deletedAt: { not: null } },
         orderBy: { deletedAt: 'desc' },
+        // Never the page content: the trash list only shows titles.
+        select: {
+          id: true,
+          workspaceId: true,
+          parentPageId: true,
+          title: true,
+          icon: true,
+          deletedAt: true,
+          updatedAt: true,
+          ...LIST_ACCESS_SELECT,
+        },
       });
 
-      return reply.send({ pages });
+      return reply.send({
+        pages: pages
+          .filter((p) => canViewListedPage(user.id, membership.role, p))
+          .map(({ permissions: _p, creatorId: _c, ...p }) => p),
+      });
     },
   );
 }

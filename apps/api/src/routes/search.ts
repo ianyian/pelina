@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../auth/require-auth.js';
+import { LIST_ACCESS_SELECT, canViewListedPage } from '../lib/page-access.js';
 import { buildSnippet } from '../domain/page-text.js';
 
 export async function registerSearchRoutes(app: FastifyInstance) {
@@ -80,16 +81,20 @@ export async function registerSearchRoutes(app: FastifyInstance) {
           workspaceId: true,
           deletedAt: true,
           updatedAt: true,
+          ...LIST_ACCESS_SELECT,
           ...(searchBody ? { contentText: true } : {}),
         },
         orderBy: { updatedAt: "desc" },
-        take: 50,
+        // Fetch extra: pages the user may not see are dropped below.
+        take: 200,
       });
 
       // Rank titles that *start with* the query ahead of mid-word matches, then
       // prefer shorter (closer) titles. Keeps the most relevant hits on top.
       const needle = q.trim().toLowerCase();
       const ranked = pages
+        .filter((p) => canViewListedPage(user.id, membership.role, p))
+        .map(({ permissions: _p, creatorId: _c, ...p }) => p)
         .map((p) => {
           const title = p.title.toLowerCase();
           const starts = title.startsWith(needle) ? 0 : 1;
