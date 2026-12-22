@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   EditorContent,
   Node as TipTapNode,
@@ -13,18 +22,6 @@ import Highlight from "@tiptap/extension-highlight";
 import UniqueID from "@tiptap/extension-unique-id";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import type { EditorView } from "@tiptap/pm/view";
-import { Bar, Line } from "react-chartjs-2";
-import {
-  BarElement,
-  CategoryScale,
-  Chart as ChartJS,
-  Filler,
-  Legend,
-  LinearScale,
-  LineElement,
-  PointElement,
-  Tooltip,
-} from "chart.js";
 import {
   Callout,
   Column,
@@ -39,7 +36,22 @@ import {
 } from "./editor-extensions";
 import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler, Tooltip, Legend);
+const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
+const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
+function Bar(props: ComponentProps<typeof LazyBar>) {
+  return (
+    <Suspense fallback={null}>
+      <LazyBar {...props} />
+    </Suspense>
+  );
+}
+function Line(props: ComponentProps<typeof LazyLine>) {
+  return (
+    <Suspense fallback={null}>
+      <LazyLine {...props} />
+    </Suspense>
+  );
+}
 
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded. Bump these two values on an official release.
@@ -1250,19 +1262,16 @@ function PageTreeNode({
   node,
   depth,
   activePageId,
-  isDark,
   onSelect,
   onNewChild,
-  onDelete,
 }: {
   node: PageNode;
   depth: number;
   activePageId: string | null;
-  isDark: boolean;
   onSelect: (id: string) => void;
   onNewChild: (id: string) => void;
-  onDelete: (id: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(depth < 1);
   const [hovered, setHovered] = useState(false);
   const active = node.id === activePageId;
@@ -1291,7 +1300,7 @@ function PageTreeNode({
         >
           <span
             className='w-5 h-5 flex items-center justify-center shrink-0 rounded-[3px] transition-colors'
-            style={{ color: hovered ? "var(--text-muted)" : "transparent" }}
+            style={{ color: "var(--text-muted)" }}
             onClick={(e) => {
               e.stopPropagation();
               if (hasKids) setOpen((v) => !v);
@@ -1310,7 +1319,7 @@ function PageTreeNode({
             )}
           </span>
           <span className='flex-1 truncate ml-0.5 leading-none py-px text-[13px]'>
-            {node.title || "Untitled"}
+            {node.title || t.untitled}
           </span>
         </button>
 
@@ -1319,25 +1328,11 @@ function PageTreeNode({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onDelete(node.id);
-              }}
-              className='w-5 h-5 flex items-center justify-center rounded-[3px] transition-colors'
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--bg-active)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-            >
-              <Ico.X />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
                 onNewChild(node.id);
                 setOpen(true);
               }}
+              aria-label={t.newPage}
+              title={t.newPage}
               className='w-5 h-5 flex items-center justify-center rounded-[3px] transition-colors'
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) =>
@@ -1359,10 +1354,8 @@ function PageTreeNode({
             node={c}
             depth={depth + 1}
             activePageId={activePageId}
-            isDark={isDark}
             onSelect={onSelect}
             onNewChild={onNewChild}
-            onDelete={onDelete}
           />
         ))}
     </div>
@@ -6376,8 +6369,8 @@ export function App() {
   // Fun: animated top-bar critters (squid by default) + typing effects.
   const [animals, setAnimals] = useState<AnimalKey[]>(() => {
     const raw = localStorage.getItem("ymca_animals");
-    // Default: a squid (with the "few" crowd of 5 below).
-    if (raw == null) return ["squid"];
+    // Off by default: they swim over buttons. Turn on in the fun settings.
+    if (raw == null) return [];
     // Migrate the old keys onto the current fish/crab/squid trio.
     const remap: Record<string, string> = { penguin: "fish", swordfish: "fish", elephant: "squid" };
     return raw
@@ -8088,14 +8081,13 @@ export function App() {
               ))}
             </div>
 
-            {/* Starred pages (Gmail-style favourites). Only rendered when the
-                user has starred something; otherwise a spacer pins the bottom nav.
-                The full page list lives in the Home / Document Hub grid. */}
+            {/* Starred pages (only when there are any), then the full page tree. */}
+            <div className='flex-1 min-h-0 overflow-y-auto mt-3'>
             {(() => {
               const starredPages = flattenTree(tree).filter((p) => p.isStarred);
-              if (starredPages.length === 0) return <div className='flex-1' />;
+              if (starredPages.length === 0) return null;
               return (
-                <div className='flex-1 min-h-0 overflow-y-auto mt-3'>
+                <div className='mb-3'>
                   <div
                     className='px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5'
                     style={{ color: "var(--text-muted)" }}
@@ -8135,6 +8127,32 @@ export function App() {
                 </div>
               );
             })()}
+              {tree.length > 0 && (
+                <nav aria-label={T[lang].allPages}>
+                  <div
+                    className='px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider'
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {T[lang].allPages}
+                  </div>
+                  <div className='px-1'>
+                    {tree.map((node) => (
+                      <PageTreeNode
+                        key={node.id}
+                        node={node}
+                        depth={0}
+                        activePageId={activePage?.id ?? null}
+                        onSelect={(id) => {
+                          void handleSelectPage(id);
+                          if (isMobileViewport()) setSidebarOpen(false);
+                        }}
+                        onNewChild={(id) => void handleNewPage(id)}
+                      />
+                    ))}
+                  </div>
+                </nav>
+              )}
+            </div>
 
             {/* To-do calendar — days with a scheduled task get a yellow round
                 highlight; hover shows the tasks booked for that day. */}
@@ -8278,7 +8296,9 @@ export function App() {
         {/* ════════════════ MAIN ════════════════ */}
         <div className='flex-1 flex flex-col overflow-hidden relative'>
           {/* Fun: critters that swim across (and just below) the top bar */}
-          <CritterField types={animals} quantity={quantity} speed={animalSpeed} />
+          {animals.length > 0 && (
+            <CritterField types={animals} quantity={quantity} speed={animalSpeed} />
+          )}
           {/* Top bar */}
           <div
             className='flex items-center justify-between px-4 py-1.5 border-b shrink-0'

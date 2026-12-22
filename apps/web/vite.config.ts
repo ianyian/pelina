@@ -27,6 +27,17 @@ export default defineConfig({
       },
     },
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change rarely: separate files stay cached across releases.
+        manualChunks(id) {
+          if (/node_modules\/.*(@tiptap|prosemirror)/.test(id)) return "editor";
+          if (/node_modules\/(\.pnpm\/)?(react|react-dom|scheduler)@?/.test(id) && !/chartjs/.test(id)) return "react";
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: "0.0.0.0",

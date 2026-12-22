@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-22-lapi",
+    "title": "New name: Lapi",
+    "summary": "The app is now called Lapi, with safer saving, tighter privacy and a page list in the sidebar.",
+    "bullets": [
+      "Edits are kept when you switch pages quickly, go home or lose the connection for a moment.",
+      "The sidebar shows all your pages, with their subpages.",
+      "Search, page lists and trash only show pages you may open.",
+      "Swimming animals are off for new users; turn them on in the fun settings."
+    ],
+    "publishedAt": "2026-12-22T12:30:00.000Z"
+  },
+  {
     "id": "2026-08-06-todo-delete-confirm",
     "title": "To-do: confirm before delete",
     "summary": "Deleting a task now asks first — a small Yes/No dialog shows the task text so you can pause and check before it's removed.",
