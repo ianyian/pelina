@@ -10,7 +10,7 @@ const buildId = Date.now().toString();
 
 export default defineConfig({
   // GitHub Pages serves the site under /<repo name>/; the deploy workflow passes it.
-  base: process.env.VITE_BASE ?? "/ymca/",
+  base: process.env.VITE_BASE ?? "/pelina/",
   define: {
     __BUILD_ID__: JSON.stringify(buildId),
   },

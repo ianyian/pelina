@@ -158,9 +158,9 @@ database (local, or a Neon connection string).
 4. Run the two apps (in separate terminals):
    ```bash
    pnpm --filter @ymca/api dev     # API  → http://localhost:4000
-   pnpm --filter @ymca/web dev     # Web  → http://localhost:5173/ymca/
+   pnpm --filter @ymca/web dev     # Web  → http://localhost:5173/pelina/
    ```
-5. Open **http://localhost:5173/ymca/**.
+5. Open **http://localhost:5173/pelina/**.
 
 Useful scripts: `pnpm typecheck`, `pnpm build`, `pnpm --filter @ymca/api test`.
 
@@ -174,7 +174,7 @@ pnpm --filter @ymca/api seed:demo-analytics -- --email you@example.com
 
 - **Web → GitHub Pages:** pushing to `main` runs the *Deploy Web* workflow, which
   builds `apps/web` (with `VITE_API_URL` from a repo variable) and publishes to the
-  `gh-pages` branch. GitHub Pages serves the site under `/ymca/`.
+  `gh-pages` branch. GitHub Pages serves the site under `/pelina/`.
 - **API → Render:** deploys from `main`; set `DATABASE_URL`, `DIRECT_DATABASE_URL`,
   `APP_URL`, and `CORS_ORIGINS` as Render environment variables.
 - **Database → Neon:** managed PostgreSQL; use the pooled URL for the app and the

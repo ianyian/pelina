@@ -7,7 +7,7 @@ same locally and in production.
 
 | Component | Local dev              | Production                                   |
 |-----------|------------------------|----------------------------------------------|
-| Web       | Vite @ `localhost:5173/ymca/` | GitHub Pages (`gh-pages` branch, base `/ymca/`) |
+| Web       | Vite @ `localhost:5173/pelina/` | GitHub Pages (`gh-pages` branch, base `/pelina/`) |
 | API       | Fastify @ `localhost:4000`    | Render (`https://ymca-g4by.onrender.com`)      |
 | DB        | local Postgres or Neon        | Neon (Postgres)                                |
 
@@ -48,7 +48,7 @@ Set these as **Render environment variables**:
 | `NODE_ENV`            | `production`                                                 | enables secure cookie + rate limiting |
 | `DATABASE_URL`        | Neon **pooled** URL (`...-pooler...?sslmode=require`)         | app runtime connection |
 | `DIRECT_DATABASE_URL` | Neon **direct** URL (no `-pooler`, `?sslmode=require`)        | used only by `prisma migrate` |
-| `APP_URL`             | your web origin, e.g. `https://<user>.github.io/ymca`        | password-reset + published-page links |
+| `APP_URL`             | your web origin, e.g. `https://<user>.github.io/pelina`        | password-reset + published-page links |
 | `CORS_ORIGINS`        | your web origin, e.g. `https://<user>.github.io`             | comma-separated allowlist; if unset, all origins are reflected |
 | `BCRYPT_ROUNDS`       | `10`                                                          | 10 = OWASP baseline; higher values slow every login noticeably on small instances |
 | `SESSION_TTL_DAYS`    | `30`                                                          | |
@@ -77,7 +77,7 @@ See `RUNNING.md`. Minimum: copy `apps/api/.env.example` → `apps/api/.env`, set
 
 ```bash
 pnpm --filter @ymca/api dev     # API on :4000
-pnpm --filter @ymca/web dev     # web on :5173/ymca/
+pnpm --filter @ymca/web dev     # web on :5173/pelina/
 ```
 
 Everything else (`APP_URL`, `CORS_ORIGINS`) can stay unset locally.
