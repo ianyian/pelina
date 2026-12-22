@@ -56,8 +56,18 @@ export async function sendPasswordResetEmail(opts: {
 
   const mailer = getTransport();
 
-  // No SMTP configured → dev mode: log the link and return it so the UI can show it.
   if (!mailer) {
+    // The reset link is a credential: whoever holds it can take over the account.
+    // Only expose it when NODE_ENV is *explicitly* development or test, so a
+    // deployment that forgot SMTP (or NODE_ENV) fails closed.
+    const isLocal =
+      process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+    if (!isLocal) {
+      console.error(
+        "[mailer] SMTP_HOST is not configured; password reset email not sent",
+      );
+      return { sent: false };
+    }
     console.log(
       `\n[DEV] Password reset link for ${opts.to}:\n  ${opts.resetUrl}\n`,
     );
