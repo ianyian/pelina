@@ -53,6 +53,20 @@ function Line(props: ComponentProps<typeof LazyLine>) {
   );
 }
 
+// The orange P: white tile on light themes, dark tile on dark ones.
+function BrandIcon({ dark = false }: { dark?: boolean }) {
+  return (
+    <img
+      src={`${import.meta.env.BASE_URL}${dark ? "icon-dark" : "icon"}.svg`}
+      alt='Pelina'
+      width={64}
+      height={64}
+      className='inline-block mb-4 rounded-[15px]'
+      style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.10)" }}
+    />
+  );
+}
+
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded. Bump these two values on an official release.
 // ────────────────────────────────────────────────────────────
@@ -4326,12 +4340,7 @@ function ResetPasswordPage({ token }: { token: string }) {
     >
       <div className='w-full max-w-[380px]'>
         <div className='text-center mb-7'>
-          <div
-            className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
-            style={{ background: "var(--text-primary)" }}
-          >
-            M
-          </div>
+          <BrandIcon />
           <h1
             className='text-2xl font-bold'
             style={{ color: "var(--text-primary)" }}
@@ -7670,12 +7679,7 @@ export function App() {
         >
           <div className='w-full max-w-[380px]'>
             <div className='text-center mb-7'>
-              <div
-                className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
-                style={{ background: "var(--text-primary)" }}
-              >
-                M
-              </div>
+              <BrandIcon dark={theme === "dark" || theme === "vscode"} />
               <h1
                 className='text-2xl font-bold'
                 style={{ color: "var(--text-primary)" }}
@@ -7814,15 +7818,7 @@ export function App() {
       >
         <div className='w-full max-w-[380px]'>
           <div className='text-center mb-7'>
-            {/* Fixed brand-blue badge with white text — readable on every theme
-                (the old var(--text-primary) background went white-on-white in the
-                dark/vscode themes). */}
-            <div
-              className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
-              style={{ background: "#2383e2", boxShadow: "0 2px 8px rgba(35,131,226,0.35)" }}
-            >
-              M
-            </div>
+            <BrandIcon dark={theme === "dark" || theme === "vscode"} />
             <h1
               className='text-2xl font-bold'
               style={{ color: "var(--text-primary)" }}

@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#4f46e5"/>
-  <text x="16" y="22" font-family="Arial" font-size="18" font-weight="bold" fill="white" text-anchor="middle">M</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Pelina">
+  <style>@media (prefers-color-scheme: dark) { .bg { fill: #1f1f1f } }</style>
+  <rect class="bg" width="512" height="512" rx="116" fill="#ffffff"/>
+  <path d="M171 392 V120 H257 A84 84 0 0 1 257 288 H171" fill="none" stroke="#ff7a1a" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
+import { BRAND_ICON_SVG } from '../lib/brand.js';
 
 function jsonToHtml(node: Record<string, unknown>): string {
   if (!node || typeof node !== 'object') return '';
@@ -174,7 +175,7 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${displayTitle}</title>
-  <meta name="description" content="A shared page from Mila workspace">
+  <meta name="description" content="A shared page from Pelina workspace">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -226,18 +227,8 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
       color: var(--text);
     }
 
-    .topbar-logo {
-      width: 24px;
-      height: 24px;
-      background: var(--text);
-      color: white;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 700;
-    }
+    .topbar-logo { width: 26px; height: 26px; }
+    .topbar-logo svg { width: 100%; height: 100%; display: block; }
 
     .topbar-name { font-size: 14px; font-weight: 600; }
     .topbar-badge {
@@ -355,8 +346,8 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
 
   <nav class="topbar">
     <a href="${webOrigin}" class="topbar-brand">
-      <div class="topbar-logo">M</div>
-      <span class="topbar-name">Mila</span>
+      <div class="topbar-logo">${BRAND_ICON_SVG}</div>
+      <span class="topbar-name">Pelina</span>
     </a>
     <span class="topbar-badge">Published page</span>
   </nav>
@@ -378,7 +369,7 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
     </div>
 
     <footer class="page-footer">
-      <span>Created with Mila Workspace</span>
+      <span>Created with Pelina Workspace</span>
       <span>${dateStr}</span>
     </footer>
   </div>
@@ -501,7 +492,7 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const { shareToken } = request.params as { shareToken: string };
 
-      // Web UI origin for "Back to Mila" links (set APP_URL in production).
+      // Web UI origin for "Back to Pelina" links (set APP_URL in production).
       const webOrigin = process.env.APP_URL ?? 'http://localhost:5173';
 
       const page = await prisma.page.findUnique({
@@ -529,7 +520,7 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
             <style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f7f6f3;}
             .box{text-align:center;color:#37352f;} h1{font-size:2rem;margin-bottom:8px;} p{color:#9b9a97;}</style>
             </head><body><div class="box"><h1>404</h1><p>This page is not published or does not exist.</p>
-            <a href="${webOrigin}" style="color:#2383e2;font-size:14px;margin-top:16px;display:inline-block;">Back to Mila</a>
+            <a href="${webOrigin}" style="color:#2383e2;font-size:14px;margin-top:16px;display:inline-block;">Back to Pelina</a>
             </div></body></html>`);
       }
 

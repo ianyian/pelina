@@ -1,6 +1,6 @@
-# Mila — a Notion-style collaborative workspace
+# Pelina — a Notion-style collaborative workspace
 
-Mila (formerly YMCA) is a self-hosted, block-based knowledge workspace: create nested pages, write
+Pelina (formerly YMCA) is a self-hosted, block-based knowledge workspace: create nested pages, write
 with a rich block editor, organise with tags, collaborate inside workspaces with
 role-based access, publish pages to the web, and keep a full revision history.
 
