@@ -174,7 +174,7 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${displayTitle}</title>
-  <meta name="description" content="A shared page from Lapi workspace">
+  <meta name="description" content="A shared page from Mila workspace">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -355,8 +355,8 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
 
   <nav class="topbar">
     <a href="${webOrigin}" class="topbar-brand">
-      <div class="topbar-logo">L</div>
-      <span class="topbar-name">Lapi</span>
+      <div class="topbar-logo">M</div>
+      <span class="topbar-name">Mila</span>
     </a>
     <span class="topbar-badge">Published page</span>
   </nav>
@@ -378,7 +378,7 @@ function renderPublicPage(title: string, icon: string | null, tags: string[], bo
     </div>
 
     <footer class="page-footer">
-      <span>Created with Lapi Workspace</span>
+      <span>Created with Mila Workspace</span>
       <span>${dateStr}</span>
     </footer>
   </div>
@@ -501,7 +501,7 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const { shareToken } = request.params as { shareToken: string };
 
-      // Web UI origin for "Back to Lapi" links (set APP_URL in production).
+      // Web UI origin for "Back to Mila" links (set APP_URL in production).
       const webOrigin = process.env.APP_URL ?? 'http://localhost:5173';
 
       const page = await prisma.page.findUnique({
@@ -529,7 +529,7 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
             <style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f7f6f3;}
             .box{text-align:center;color:#37352f;} h1{font-size:2rem;margin-bottom:8px;} p{color:#9b9a97;}</style>
             </head><body><div class="box"><h1>404</h1><p>This page is not published or does not exist.</p>
-            <a href="${webOrigin}" style="color:#2383e2;font-size:14px;margin-top:16px;display:inline-block;">Back to Lapi</a>
+            <a href="${webOrigin}" style="color:#2383e2;font-size:14px;margin-top:16px;display:inline-block;">Back to Mila</a>
             </div></body></html>`);
       }
 

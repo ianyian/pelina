@@ -4330,7 +4330,7 @@ function ResetPasswordPage({ token }: { token: string }) {
             className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
             style={{ background: "var(--text-primary)" }}
           >
-            L
+            M
           </div>
           <h1
             className='text-2xl font-bold'
@@ -7674,7 +7674,7 @@ export function App() {
                 className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
                 style={{ background: "var(--text-primary)" }}
               >
-                L
+                M
               </div>
               <h1
                 className='text-2xl font-bold'
@@ -7821,7 +7821,7 @@ export function App() {
               className='inline-flex items-center justify-center w-12 h-12 rounded-xl text-white text-xl font-bold mb-4'
               style={{ background: "#2383e2", boxShadow: "0 2px 8px rgba(35,131,226,0.35)" }}
             >
-              L
+              M
             </div>
             <h1
               className='text-2xl font-bold'
