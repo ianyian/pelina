@@ -12,6 +12,7 @@ import {
   stopActivityRetention,
 } from "./lib/activity-buffer.js";
 import { registerAuthRoutes } from "./routes/auth.js";
+import { registerQrLoginRoutes } from "./routes/qr-login.js";
 import { resolveAuthFromRequest } from "./auth/session.js";
 import { registerWorkspaceRoutes } from "./routes/workspaces.js";
 import { registerPageRoutes } from "./routes/pages.js";
@@ -69,14 +70,15 @@ export function createServer() {
     "/auth/register",
     "/auth/forgot-password",
     "/auth/reset-password",
+    "/auth/qr",
+    "/auth/qr/scan",
   ]);
+  const isSensitive = (url: string) =>
+    SENSITIVE_AUTH_PATHS.has(url.split("?")[0] ?? url);
   if (process.env.NODE_ENV !== "test") {
     app.register(rateLimit, {
       global: true,
-      max: (request) =>
-        SENSITIVE_AUTH_PATHS.has(request.url.split("?")[0] ?? request.url)
-          ? 20
-          : 300,
+      max: (request) => (isSensitive(request.url) ? 20 : 300),
       timeWindow: "1 minute",
       // On Render every request arrives from a proxy, so request.ip would put all
       // users in one shared bucket. Its Cloudflare edge sets this header itself.
@@ -84,7 +86,10 @@ export function createServer() {
         const edgeIp = process.env.RENDER
           ? request.headers["cf-connecting-ip"]
           : undefined;
-        return typeof edgeIp === "string" && edgeIp ? edgeIp : request.ip;
+        const ip = typeof edgeIp === "string" && edgeIp ? edgeIp : request.ip;
+        // Two counters per address. With one, ordinary requests (such as a page
+        // waiting for a QR sign-in) used up the 20 sign-in tries.
+        return isSensitive(request.url) ? `auth:${ip}` : ip;
       },
       // Structured, machine-readable 429 so the client can localize the message
       // and show a precise "retry in N seconds". The plugin *throws* this value,
@@ -135,7 +140,13 @@ export function createServer() {
       return;
     }
 
-    if (request.url === "/auth/register" || request.url === "/auth/login") {
+    if (
+      request.url === "/auth/register" ||
+      request.url === "/auth/login" ||
+      // The browser that waits is not signed in; an old cookie must not block it.
+      request.url === "/auth/qr" ||
+      request.url === "/auth/qr/claim"
+    ) {
       return;
     }
 
@@ -156,6 +167,7 @@ export function createServer() {
   });
 
   app.register(registerAuthRoutes);
+  app.register(registerQrLoginRoutes);
   app.register(registerWorkspaceRoutes);
   app.register(registerPageRoutes);
   app.register(registerTreeRoutes);
@@ -193,6 +205,8 @@ export function createServer() {
       // the dashboard's own 3s polling doesn't inflate the API-call metric.
       if (
         routePattern === "/health" ||
+        // Asked every few seconds while a QR sign-in waits for the phone.
+        routePattern === "/auth/qr/claim" ||
         routePattern.startsWith("/admin/metrics") ||
         routePattern.startsWith("/analytics") ||
         routePattern.startsWith("/me/activity")
