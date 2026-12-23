@@ -560,3 +560,94 @@ body {
   90% { transform: translate(2px, -1px); }
 }
 body.screen-shake { animation: screen-shake 0.5s ease-in-out; }
+
+/* ── QR sign-in: the folded corner of the sign-in card ─────────────────── */
+.qr-corner {
+  position: absolute;
+  margin: 0 !important; /* the card spaces its children */
+  top: -1px;
+  right: -1px;
+  width: 64px;
+  height: 64px;
+  /* Only the triangle can be clicked, so it never covers the email field. */
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  border-top-right-radius: 12px;
+  overflow: hidden;
+}
+.qr-corner-under {
+  position: absolute;
+  inset: 0;
+  padding: 5px;
+  background: #fff;
+  color: #1d1b19;
+}
+.qr-corner-under svg {
+  width: 100%;
+  height: 100%;
+}
+.qr-corner-under .qr-corner-icon {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+}
+.qr-corner-flap {
+  position: absolute;
+  inset: 0;
+  /* The back of the paper, along the fold. */
+  background: linear-gradient(
+    45deg,
+    transparent 50%,
+    var(--border-color) 50%,
+    var(--bg-secondary) 58%,
+    transparent 58%
+  );
+  transition: opacity 0.15s;
+}
+.qr-corner:hover .qr-corner-flap {
+  opacity: 0.45;
+}
+.qr-corner:focus-visible .qr-corner-under {
+  box-shadow: inset 0 0 0 3px var(--accent-color);
+}
+.qr-paper {
+  position: relative;
+  width: 212px;
+  height: 212px;
+  margin: 16px auto;
+  border-radius: 10px;
+  /* Always dark on white: many cameras cannot read a reversed code. */
+  background: #fff;
+  color: #1d1b19;
+  overflow: hidden;
+}
+.qr-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.qr-tick {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #2e7d4f;
+  color: #fff;
+  font-size: 20px;
+}
+
+/* A phone cannot scan its own screen. */
+@media (max-width: 480px) {
+  .qr-corner {
+    display: none;
+  }
+}

@@ -35,6 +35,7 @@ import {
   type PageRefItem,
 } from "./editor-extensions";
 import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
+import { QrCorner, QrPanel } from "./qr-login";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -89,6 +90,7 @@ type SessionUser = {
   appRoleKey?: string;
   appRoleRank?: number;
 };
+type AuthResult = { user: SessionUser; csrfToken: string; token?: string };
 type Workspace = { id: string; name: string; slug: string; role: string };
 type PageNode = {
   id: string;
@@ -6454,6 +6456,7 @@ export function App() {
     "login",
   );
   const [authBusy, setAuthBusy] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotDevLink, setForgotDevLink] = useState("");
 
@@ -6797,23 +6800,24 @@ export function App() {
     try {
       const endpoint =
         authMode === "register" ? "/auth/register" : "/auth/login";
-      const r = await api<{
-        user: SessionUser;
-        csrfToken: string;
-        token?: string;
-      }>(endpoint, {
-        method: "POST",
-        body: JSON.stringify({ email: authEmail, password: authPw }),
-      });
-      if (r.token) setAuthToken(r.token);
-      setUser(r.user);
-      setCsrf(r.csrfToken);
-      if (r.user.language) setLang(r.user.language as Lang);
+      finishAuth(
+        await api<AuthResult>(endpoint, {
+          method: "POST",
+          body: JSON.stringify({ email: authEmail, password: authPw }),
+        }),
+      );
     } catch (e) {
       setAuthErr(e instanceof Error ? e.message : "Failed");
     } finally {
       setAuthBusy(false);
     }
+  }
+
+  function finishAuth(r: AuthResult) {
+    if (r.token) setAuthToken(r.token);
+    setUser(r.user);
+    setCsrf(r.csrfToken);
+    if (r.user.language) setLang(r.user.language as Lang);
   }
 
   async function handleForgot() {
@@ -7835,12 +7839,29 @@ export function App() {
           </div>
 
           <div
-            className='rounded-xl border p-6 space-y-3'
+            className='relative rounded-xl border p-6 space-y-3'
             style={{
               background: "var(--bg-primary)",
               borderColor: "var(--border-color)",
             }}
           >
+            {authMode === "login" && qrOpen ? (
+              <QrPanel<AuthResult>
+                lang={lang}
+                post={(path, body) =>
+                  api(path, {
+                    method: "POST",
+                    body: body && JSON.stringify(body),
+                  })
+                }
+                onSignedIn={(r) => {
+                  setQrOpen(false);
+                  finishAuth(r);
+                }}
+                onUsePassword={() => setQrOpen(false)}
+              />
+            ) : (
+              <>
             <div>
               <label
                 className='block text-xs font-medium mb-1.5'
@@ -7922,6 +7943,15 @@ export function App() {
                   {T[lang].forgotPassword}
                 </button>
               </div>
+            )}
+              </>
+            )}
+            {authMode === "login" && (
+              <QrCorner
+                open={qrOpen}
+                lang={lang}
+                onToggle={() => setQrOpen(!qrOpen)}
+              />
             )}
           </div>
 
