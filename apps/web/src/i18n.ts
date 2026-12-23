@@ -21,6 +21,7 @@ type Strings = {
   noAccount: string; signUpFree: string;
   haveAccount: string; signIn: string; forgotPassword: string;
   // Sign in by scanning with the phone app
+  or: string; googleJoin: string; googleFailed: string;
   qrTitle: string; qrHint: string; qrScanned: string; qrDeclined: string;
   qrExpired: string; qrNew: string; qrUsePassword: string;
   // Forgot / reset
@@ -92,6 +93,9 @@ export const T: Record<Lang, Strings> = {
     continue: "Continue", pleaseWait: "Please wait...",
     noAccount: "No account?", signUpFree: "Sign up free",
     haveAccount: "Have an account?", signIn: "Sign in", forgotPassword: "Forgot password?",
+    or: "or",
+    googleJoin: "This email already has an account. Enter its password once to connect Google. After that you can use Google.",
+    googleFailed: "Google sign-in did not work. Please try again.",
     qrTitle: "Sign in with your phone",
     qrHint: "In the Pelina phone app, open Me, then “Scan to sign in on the web”.",
     qrScanned: "Scanned. Confirm on your phone.",
@@ -158,6 +162,9 @@ export const T: Record<Lang, Strings> = {
     continue: "继续", pleaseWait: "请稍候...",
     noAccount: "没有账户？", signUpFree: "免费注册",
     haveAccount: "已有账户？", signIn: "登录", forgotPassword: "忘记密码？",
+    or: "或",
+    googleJoin: "这个邮箱已经有账号。请输入一次密码，把谷歌连上，以后就能直接用谷歌登录。",
+    googleFailed: "谷歌登录没有成功，请再试一次。",
     qrTitle: "用手机扫码登录",
     qrHint: "打开手机上的 Pelina，点“我的”，再点“扫码登录网页”。",
     qrScanned: "已扫描，请在手机上确认。",
@@ -222,6 +229,9 @@ export const T: Record<Lang, Strings> = {
     continue: "Teruskan", pleaseWait: "Sila tunggu...",
     noAccount: "Tiada akaun?", signUpFree: "Daftar percuma",
     haveAccount: "Sudah ada akaun?", signIn: "Log masuk", forgotPassword: "Lupa kata laluan?",
+    or: "atau",
+    googleJoin: "E-mel ini sudah ada akaun. Masukkan kata laluannya sekali untuk menyambung Google. Selepas itu anda boleh guna Google.",
+    googleFailed: "Log masuk Google tidak berjaya. Sila cuba lagi.",
     qrTitle: "Log masuk dengan telefon",
     qrHint: "Dalam aplikasi Pelina, buka Saya, kemudian “Imbas untuk log masuk di web”.",
     qrScanned: "Sudah diimbas. Sahkan di telefon.",
@@ -288,6 +298,9 @@ export const T: Record<Lang, Strings> = {
     continue: "தொடர்க", pleaseWait: "தயவுசெய்து காத்திருங்கள்...",
     noAccount: "கணக்கு இல்லையா?", signUpFree: "இலவசமாக பதிவு செய்க",
     haveAccount: "கணக்கு உள்ளதா?", signIn: "உள்நுழைக", forgotPassword: "கடவுச்சொல் மறந்தீர்களா?",
+    or: "அல்லது",
+    googleJoin: "இந்த மின்னஞ்சலுக்கு ஏற்கனவே கணக்கு உள்ளது. Google-ஐ இணைக்க கடவுச்சொல்லை ஒருமுறை உள்ளிடவும். பிறகு Google-ஐப் பயன்படுத்தலாம்.",
+    googleFailed: "Google உள்நுழைவு வெற்றியடையவில்லை. மீண்டும் முயலவும்.",
     qrTitle: "தொலைபேசியால் உள்நுழைக",
     qrHint: "Pelina செயலியில் “நான்” திறந்து, “இணையத்தில் உள்நுழைய ஸ்கேன் செய்” என்பதைத் தட்டவும்.",
     qrScanned: "ஸ்கேன் ஆனது. தொலைபேசியில் உறுதிசெய்யவும்.",
@@ -354,6 +367,9 @@ export const T: Record<Lang, Strings> = {
     continue: "Weiter", pleaseWait: "Bitte warten...",
     noAccount: "Kein Konto?", signUpFree: "Kostenlos registrieren",
     haveAccount: "Haben Sie ein Konto?", signIn: "Anmelden", forgotPassword: "Passwort vergessen?",
+    or: "oder",
+    googleJoin: "Zu dieser E-Mail gibt es schon ein Konto. Gib einmal das Passwort ein, um Google zu verbinden. Danach reicht Google.",
+    googleFailed: "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
     qrTitle: "Mit dem Handy anmelden",
     qrHint: "In der Pelina-App „Ich“ öffnen, dann „Im Web per Scan anmelden“.",
     qrScanned: "Gescannt. Bitte auf dem Handy bestätigen.",
@@ -420,6 +436,9 @@ export const T: Record<Lang, Strings> = {
     continue: "Folytatás", pleaseWait: "Kérjük, várjon...",
     noAccount: "Nincs fiókja?", signUpFree: "Ingyenes regisztráció",
     haveAccount: "Van már fiókja?", signIn: "Bejelentkezés", forgotPassword: "Elfelejtette jelszavát?",
+    or: "vagy",
+    googleJoin: "Ehhez az e-mailhez már van fiók. Írd be egyszer a jelszavát a Google összekapcsolásához. Utána elég a Google.",
+    googleFailed: "A Google-belépés nem sikerült. Próbáld újra.",
     qrTitle: "Bejelentkezés telefonnal",
     qrHint: "A Pelina alkalmazásban nyissa meg az Én lapot, majd a „Webes belépés beolvasással” sort.",
     qrScanned: "Beolvasva. Erősítse meg a telefonon.",
@@ -486,6 +505,9 @@ export const T: Record<Lang, Strings> = {
     continue: "Continuar", pleaseWait: "Por favor espera...",
     noAccount: "¿No tienes cuenta?", signUpFree: "Regístrate gratis",
     haveAccount: "¿Ya tienes cuenta?", signIn: "Iniciar sesión", forgotPassword: "¿Olvidaste tu contraseña?",
+    or: "o",
+    googleJoin: "Este correo ya tiene una cuenta. Escribe su contraseña una vez para conectar Google. Después bastará con Google.",
+    googleFailed: "No se pudo entrar con Google. Inténtalo de nuevo.",
     qrTitle: "Entrar con el teléfono",
     qrHint: "En la app Pelina, abre Yo y luego «Escanear para entrar en la web».",
     qrScanned: "Escaneado. Confírmalo en el teléfono.",

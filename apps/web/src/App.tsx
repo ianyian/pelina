@@ -35,6 +35,7 @@ import {
   type PageRefItem,
 } from "./editor-extensions";
 import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
+import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
@@ -6457,6 +6458,19 @@ export function App() {
   );
   const [authBusy, setAuthBusy] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
+  // Set while an older account waits for its password to be joined to Google.
+  const [googleToken, setGoogleToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (user) return;
+    let gone = false;
+    api<{ web: string | null }>("/auth/google")
+      .then((r) => !gone && setGoogleClientId(r.web))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [user]);
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotDevLink, setForgotDevLink] = useState("");
 
@@ -6793,6 +6807,7 @@ export function App() {
   // ── Auth ──
 
   async function handleAuth() {
+    if (googleToken) return handleGoogle(googleToken, authPw);
     setAuthErr("");
     setAuthBusy(true);
     loginStartRef.current = performance.now();
@@ -6808,6 +6823,43 @@ export function App() {
       );
     } catch (e) {
       setAuthErr(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  /** The password is only needed once, to join Google to an older account. */
+  async function handleGoogle(idToken: string, password?: string) {
+    setAuthErr("");
+    setAuthBusy(true);
+    loginStartRef.current = performance.now();
+    setLoginLoadMs(null);
+    try {
+      const r = await api<
+        AuthResult | { needsPassword: true; email: string }
+      >("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ idToken, password }),
+      });
+      if ("needsPassword" in r) {
+        setAuthMode("login");
+        setAuthEmail(r.email);
+        setAuthPw("");
+        setGoogleToken(idToken);
+      } else {
+        setGoogleToken(null);
+        finishAuth(r);
+      }
+    } catch (e) {
+      const refused = (e as { code?: string }).code === "GOOGLE_REFUSED";
+      if (refused) setGoogleToken(null);
+      setAuthErr(
+        refused
+          ? T[lang].googleFailed
+          : e instanceof Error
+            ? e.message
+            : "Failed",
+      );
     } finally {
       setAuthBusy(false);
     }
@@ -7862,6 +7914,11 @@ export function App() {
               />
             ) : (
               <>
+            {googleToken && (
+              <p className='text-sm' style={{ color: "var(--text-primary)" }}>
+                {T[lang].googleJoin}
+              </p>
+            )}
             <div>
               <label
                 className='block text-xs font-medium mb-1.5'
@@ -7872,7 +7929,10 @@ export function App() {
               <input
                 type='email'
                 value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
+                onChange={(e) => {
+                  setAuthEmail(e.target.value);
+                  setGoogleToken(null);
+                }}
                 onKeyDown={(e) => e.key === "Enter" && void handleAuth()}
                 autoFocus
                 className='w-full rounded-[6px] border px-3 py-2 text-base sm:text-sm outline-none transition'
@@ -7944,6 +8004,30 @@ export function App() {
                 </button>
               </div>
             )}
+            {googleClientId && !googleToken && (
+              <>
+                <div
+                  className='flex items-center gap-3 text-xs'
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  <hr
+                    className='flex-1'
+                    style={{ borderColor: "var(--border-color)" }}
+                  />
+                  {T[lang].or}
+                  <hr
+                    className='flex-1'
+                    style={{ borderColor: "var(--border-color)" }}
+                  />
+                </div>
+                <GoogleButton
+                  clientId={googleClientId}
+                  lang={lang}
+                  dark={theme === "dark" || theme === "vscode"}
+                  onToken={(idToken) => void handleGoogle(idToken)}
+                />
+              </>
+            )}
               </>
             )}
             {authMode === "login" && (
@@ -7963,6 +8047,7 @@ export function App() {
             <button
               onClick={() => {
                 setAuthMode(authMode === "login" ? "register" : "login");
+                setGoogleToken(null);
                 setAuthErr("");
                 setAuthEmail("");
                 setAuthPw("");
