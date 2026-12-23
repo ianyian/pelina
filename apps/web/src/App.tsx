@@ -116,6 +116,7 @@ type PageDetail = {
   publishedAt: string | null;
   publishToken: string | null;
   workspaceId: string;
+  parentPageId?: string | null;
   deletedAt: string | null;
   updatedAt: string;
 };
@@ -234,6 +235,28 @@ function onApiSuccess(fn: ApiSuccessListener): () => void {
 }
 function emitApiSuccess(path: string, method: string) {
   _apiSuccessListeners.forEach((fn) => fn(path, method));
+}
+
+/** Page content without the editor's own block ids and empty attributes, for comparing. */
+function bareContent(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(bareContent);
+  if (!value || typeof value !== "object") return value;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value).sort()) {
+    const item = (value as Record<string, unknown>)[key];
+    if (key !== "attrs") {
+      out[key] = bareContent(item);
+      continue;
+    }
+    const attrs = Object.entries((item ?? {}) as Record<string, unknown>)
+      .filter(([name, v]) => name !== "id" && v !== null && v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1));
+    if (attrs.length > 0) out.attrs = bareContent(Object.fromEntries(attrs));
+  }
+  return out;
+}
+function sameContent(a: unknown, b: unknown): boolean {
+  return JSON.stringify(bareContent(a)) === JSON.stringify(bareContent(b));
 }
 
 async function api<T = unknown>(
@@ -6539,6 +6562,12 @@ export function App() {
   const dirtyPageIdRef = useRef<string | null>(null);
   const unsavedPagesRef = useRef<Map<string, unknown>>(new Map());
   const pageVersionsRef = useRef<Map<string, number>>(new Map());
+  // Pages written on two devices at once: the page that keeps this browser's text.
+  const conflictCopiesRef = useRef<Map<string, { id: string; version: number }>>(
+    new Map(),
+  );
+  const refreshPageRef = useRef<((id: string) => Promise<void>) | null>(null);
+  const loadTreeRef = useRef<(() => Promise<void>) | null>(null);
   const pageSaveInFlightRef = useRef<Promise<void> | null>(null);
   const flushPageSavesRef = useRef<(() => Promise<void>) | null>(null);
   const titleAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -7240,6 +7269,10 @@ export function App() {
   }, [activeWs, csrf]);
 
   useEffect(() => {
+    loadTreeRef.current = loadTree;
+  }, [loadTree]);
+
+  useEffect(() => {
     // Skip the fetch when this workspace's tree was just seeded by
     // /me/bootstrap — it would be an identical query a moment later.
     if (activeWs && bootstrappedTreeWsRef.current === activeWs.id) {
@@ -7312,8 +7345,45 @@ export function App() {
     saveTimerRef.current = null;
   }, []);
 
+  // The page changed on another device after this browser loaded it. Neither text
+  // may be lost, so this browser's text goes into a page of its own.
+  const keepBoth = useCallback(async (id: string, content: unknown) => {
+    const { page } = await api<{ page: PageDetail }>(`/pages/${id}`);
+    let copy = conflictCopiesRef.current.get(id);
+    if (!copy && sameContent(page.content, content)) {
+      pageVersionsRef.current.set(id, page.version);
+      return;
+    }
+    if (!copy) {
+      const t = T[_currentLang];
+      const made = await api<{ page: PageDetail }>(
+        `/workspaces/${page.workspaceId}/pages`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            title: `${page.title.slice(0, 100)} ${t.conflictCopy}`,
+            ...(page.parentPageId ? { parentPageId: page.parentPageId } : {}),
+          }),
+        },
+        csrfRef.current,
+      );
+      copy = { id: made.page.id, version: made.page.version };
+      conflictCopiesRef.current.set(id, copy);
+    }
+    const saved = await api<{ page: { version: number } }>(
+      `/pages/${copy.id}/content`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ content, expectedVersion: copy.version }),
+      },
+      csrfRef.current,
+    );
+    copy.version = saved.page.version;
+    setToast(T[_currentLang].conflictKept);
+  }, []);
+
   // Save everything in the queue, one request at a time so version numbers stay
-  // in order. Failed saves stay queued (except conflicts, which can't succeed).
+  // in order. Failed saves stay queued.
   const flushPageSaves = useCallback(async (): Promise<void> => {
     captureUnsavedPage();
     while (pageSaveInFlightRef.current) await pageSaveInFlightRef.current;
@@ -7352,11 +7422,26 @@ export function App() {
             );
           }
         } catch (e) {
+          let problem = e;
           if ((e as { code?: string }).code === "VERSION_CONFLICT") {
-            unsavedPagesRef.current.delete(id);
+            try {
+              await keepBoth(id, content);
+              if (unsavedPagesRef.current.get(id) === content) {
+                unsavedPagesRef.current.delete(id);
+              }
+              if (isActive()) setSaveStatus("idle");
+              // After this save, so that the page is free to be replaced.
+              setTimeout(() => {
+                void refreshPageRef.current?.(id);
+                void loadTreeRef.current?.();
+              }, 0);
+              continue;
+            } catch (again) {
+              problem = again;
+            }
           }
           setSaveStatus("error");
-          setToast(e instanceof Error ? e.message : "Save failed");
+          setToast(problem instanceof Error ? problem.message : "Save failed");
         }
       }
     };
@@ -7365,7 +7450,116 @@ export function App() {
     });
     pageSaveInFlightRef.current = p;
     await p;
-  }, [captureUnsavedPage]);
+  }, [captureUnsavedPage, keepBoth]);
+
+  // Shows what another device wrote on the open page. Never while this browser
+  // has text of its own to save.
+  const refreshPage = useCallback(async (id: string) => {
+    const busy = () =>
+      activePageRef.current?.id !== id ||
+      dirtyPageIdRef.current === id ||
+      unsavedPagesRef.current.has(id) ||
+      pageSaveInFlightRef.current !== null;
+    if (busy()) return;
+    try {
+      const { page } = await api<{ page: PageDetail }>(`/pages/${id}`);
+      const editor = editorRef.current;
+      if (busy() || !editor) return;
+      if (page.version < (pageVersionsRef.current.get(id) ?? 1)) return;
+      if (!sameContent(editor.getJSON(), page.content)) {
+        const { from, to } = editor.state.selection;
+        const empty = !page.content || Object.keys(page.content).length === 0;
+        editor.commands.setContent(
+          empty
+            ? "<p></p>"
+            : (page.content as Parameters<typeof editor.commands.setContent>[0]),
+        );
+        const end = editor.state.doc.content.size;
+        editor.commands.setTextSelection({
+          from: Math.min(from, end),
+          to: Math.min(to, end),
+        });
+      }
+      pageVersionsRef.current.set(id, page.version);
+      conflictCopiesRef.current.delete(id);
+      const typingTitle = document.activeElement === titleAreaRef.current;
+      setActivePage((prev) => {
+        if (!prev || prev.id !== id) return prev;
+        return typingTitle
+          ? { ...prev, version: page.version }
+          : { ...prev, version: page.version, title: page.title, tags: page.tags };
+      });
+      if (!typingTitle) setPageTitle(page.title);
+    } catch {
+      /* offline: the next look tries again */
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshPageRef.current = refreshPage;
+  }, [refreshPage]);
+
+  // Looks for changes from the phone while somebody is using this tab, and at
+  // once when they come back to it. An idle tab stays quiet, so that the free
+  // server and database can sleep.
+  useEffect(() => {
+    if (!user || !activeWs) return;
+    const ws = activeWs.id;
+    let stopped = false;
+    let looking = false;
+    let lastUsed = Date.now();
+    let lastLook = Date.now();
+    const look = async () => {
+      if (looking || document.visibilityState === "hidden") return;
+      looking = true;
+      lastLook = Date.now();
+      try {
+        const r = await api<{ tree: PageNode[] }>(`/workspaces/${ws}/pages/tree`);
+        if (stopped) return;
+        setTree((prev) =>
+          JSON.stringify(prev) === JSON.stringify(r.tree) ? prev : r.tree,
+        );
+        const open = activePageRef.current;
+        const node = open && flattenTree(r.tree).find((n) => n.id === open.id);
+        if (
+          open &&
+          node &&
+          (node.version > (pageVersionsRef.current.get(open.id) ?? 1) ||
+            node.title !== open.title)
+        ) {
+          await refreshPage(open.id);
+        }
+      } catch {
+        /* offline: the next look tries again */
+      } finally {
+        looking = false;
+      }
+    };
+    const onUse = () => {
+      lastUsed = Date.now();
+      if (lastUsed - lastLook > 60_000) void look();
+    };
+    const onBack = () => {
+      if (document.visibilityState === "hidden") return;
+      lastUsed = Date.now();
+      if (lastUsed - lastLook > 3_000) void look();
+    };
+    const timer = setInterval(() => {
+      if (Date.now() - lastUsed < 5 * 60_000) void look();
+    }, 20_000);
+    window.addEventListener("pointerdown", onUse);
+    window.addEventListener("keydown", onUse);
+    window.addEventListener("focus", onBack);
+    document.addEventListener("visibilitychange", onBack);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener("pointerdown", onUse);
+      window.removeEventListener("keydown", onUse);
+      window.removeEventListener("focus", onBack);
+      document.removeEventListener("visibilitychange", onBack);
+    };
+  }, [user, activeWs, refreshPage]);
 
   useEffect(() => {
     flushPageSavesRef.current = flushPageSaves;
@@ -7499,6 +7693,8 @@ export function App() {
         r.page.content = queued as PageDetail["content"];
       } else {
         pageVersionsRef.current.set(id, r.page.version);
+        // The next clash is a new one and gets a page of its own again.
+        conflictCopiesRef.current.delete(id);
       }
       // Set now, not in an effect: loading content can emit an editor update.
       activePageRef.current = r.page;

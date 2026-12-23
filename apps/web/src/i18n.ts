@@ -44,6 +44,7 @@ type Strings = {
   untitled: string; category: string; editorPlaceholder: string; addIcon: string;
   // Status
   saving2: string; saved: string; saveError: string;
+  conflictCopy: string; conflictKept: string;
   // Search
   searchPlaceholder: string; noResults: string;
   // Publish
@@ -125,6 +126,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "Type '/' for commands or start writing...",
     addIcon: "Add icon",
     saving2: "Saving", saved: "Saved", saveError: "Error saving",
+    conflictCopy: "(from this browser)", conflictKept: "This page was changed on another device too. What you wrote here is kept in a page of its own.",
     searchPlaceholder: "Search pages...", noResults: "No results",
     publish: "Publish", unpublish: "Unpublish", published: "Published",
     notPublished: "Not published", copyLink: "Copy link", copied: "Copied!", shareLink: "Share link",
@@ -192,6 +194,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "输入 '/' 使用命令或开始写作...",
     addIcon: "添加图标",
     saving2: "保存中", saved: "已保存", saveError: "保存出错",
+    conflictCopy: "（网页写的）", conflictKept: "这页在别的设备上也改过。你在这里写的已经另存成一页。",
     searchPlaceholder: "搜索页面...", noResults: "无结果",
     publish: "发布", unpublish: "取消发布", published: "已发布",
     notPublished: "未发布", copyLink: "复制链接", copied: "已复制！", shareLink: "分享链接",
@@ -261,6 +264,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "Taip '/' untuk arahan atau mula menulis...",
     addIcon: "Tambah ikon",
     saving2: "Menyimpan", saved: "Disimpan", saveError: "Ralat menyimpan",
+    conflictCopy: "(dari pelayar ini)", conflictKept: "Halaman ini turut diubah pada peranti lain. Tulisan anda di sini disimpan sebagai halaman tersendiri.",
     searchPlaceholder: "Cari halaman...", noResults: "Tiada hasil",
     publish: "Terbit", unpublish: "Batal terbit", published: "Diterbitkan",
     notPublished: "Belum diterbitkan", copyLink: "Salin pautan", copied: "Disalin!", shareLink: "Kongsi pautan",
@@ -330,6 +334,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "கட்டளைகளுக்கு '/' தட்டச்சு செய்யுங்கள் அல்லது எழுத தொடங்குங்கள்...",
     addIcon: "சின்னம் சேர்",
     saving2: "சேமிக்கிறோம்", saved: "சேமிக்கப்பட்டது", saveError: "சேமிப்பு பிழை",
+    conflictCopy: "(இந்த உலாவியிலிருந்து)", conflictKept: "இந்தப் பக்கம் வேறொரு சாதனத்திலும் மாற்றப்பட்டது. நீங்கள் இங்கே எழுதியது தனிப் பக்கமாக வைக்கப்பட்டுள்ளது.",
     searchPlaceholder: "பக்கங்களை தேடு...", noResults: "முடிவுகள் இல்லை",
     publish: "வெளியிடு", unpublish: "வெளியீடு நீக்கு", published: "வெளியிடப்பட்டது",
     notPublished: "வெளியிடப்படவில்லை", copyLink: "இணைப்பு நகல் எடு", copied: "நகல் எடுக்கப்பட்டது!", shareLink: "இணைப்பை பகிர்",
@@ -399,6 +404,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "Tippe '/' für Befehle oder beginne zu schreiben...",
     addIcon: "Symbol hinzufügen",
     saving2: "Speichern", saved: "Gespeichert", saveError: "Fehler beim Speichern",
+    conflictCopy: "(aus diesem Browser)", conflictKept: "Diese Seite wurde auch auf einem anderen Gerät geändert. Dein Text von hier steht jetzt auf einer eigenen Seite.",
     searchPlaceholder: "Seiten durchsuchen...", noResults: "Keine Ergebnisse",
     publish: "Veröffentlichen", unpublish: "Veröffentlichung aufheben", published: "Veröffentlicht",
     notPublished: "Nicht veröffentlicht", copyLink: "Link kopieren", copied: "Kopiert!", shareLink: "Link teilen",
@@ -468,6 +474,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "Írjon '/' parancsokért vagy kezdjen el írni...",
     addIcon: "Ikon hozzáadása",
     saving2: "Mentés", saved: "Mentve", saveError: "Mentési hiba",
+    conflictCopy: "(ebből a böngészőből)", conflictKept: "Ez az oldal egy másik eszközön is módosult. Amit itt írtál, külön oldalra került.",
     searchPlaceholder: "Oldalak keresése...", noResults: "Nincs eredmény",
     publish: "Közzététel", unpublish: "Közzététel visszavonása", published: "Közzétéve",
     notPublished: "Nem közzétéve", copyLink: "Link másolása", copied: "Másolva!", shareLink: "Link megosztása",
@@ -537,6 +544,7 @@ export const T: Record<Lang, Strings> = {
     editorPlaceholder: "Escribe '/' para comandos o comienza a escribir...",
     addIcon: "Agregar ícono",
     saving2: "Guardando", saved: "Guardado", saveError: "Error al guardar",
+    conflictCopy: "(de este navegador)", conflictKept: "Esta página también cambió en otro dispositivo. Lo que escribiste aquí se guardó en una página aparte.",
     searchPlaceholder: "Buscar páginas...", noResults: "Sin resultados",
     publish: "Publicar", unpublish: "Despublicar", published: "Publicado",
     notPublished: "No publicado", copyLink: "Copiar enlace", copied: "¡Copiado!", shareLink: "Compartir enlace",
