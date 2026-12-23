@@ -35,6 +35,7 @@ import {
   type PageRefItem,
 } from "./editor-extensions";
 import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
+import { WeatherLayer, weatherOf } from "./weather";
 import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
 
@@ -79,7 +80,7 @@ const APP_RELEASE_DATE = "Jul 11, 2026";
 // Types
 // ────────────────────────────────────────────────────────────
 
-type Theme = "light" | "dark" | "muji" | "vscode";
+type Theme = "light" | "dark";
 type FontSize = "small" | "normal" | "large";
 
 type SessionUser = {
@@ -1071,7 +1072,7 @@ function EmojiPicker({
 
       {open && (
         <div
-          className='absolute left-0 top-full mt-1 z-50 rounded-xl shadow-2xl border overflow-hidden'
+          className='absolute left-0 top-full mt-1 z-50 rounded-2xl shadow-2xl border overflow-hidden'
           style={{
             background: "var(--bg-primary)",
             borderColor: "var(--border-color)",
@@ -1087,7 +1088,7 @@ function EmojiPicker({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.searchEmoji}
-              className='w-full text-[12px] px-2.5 py-1.5 rounded-[6px] outline-none border'
+              className='w-full text-[12px] px-2.5 py-1.5 rounded-[12px] outline-none border'
               style={{
                 background: "var(--bg-hover)",
                 borderColor: "var(--border-color)",
@@ -1106,7 +1107,7 @@ function EmojiPicker({
                       setOpen(false);
                       setSearch("");
                     }}
-                    className='text-xl p-1.5 rounded-[4px] leading-none hover:bg-[var(--bg-hover)] transition-colors'
+                    className='text-xl p-1.5 rounded-[10px] leading-none hover:bg-[var(--bg-hover)] transition-colors'
                   >
                     {e}
                   </button>
@@ -1137,7 +1138,7 @@ function EmojiPicker({
                           onSelect(e);
                           setOpen(false);
                         }}
-                        className='text-xl p-1.5 rounded-[4px] leading-none hover:bg-[var(--bg-hover)] transition-colors'
+                        className='text-xl p-1.5 rounded-[10px] leading-none hover:bg-[var(--bg-hover)] transition-colors'
                       >
                         {e}
                       </button>
@@ -1157,7 +1158,7 @@ function EmojiPicker({
                   onRemove();
                   setOpen(false);
                 }}
-                className='w-full text-[12px] py-1.5 rounded-[6px] text-center transition-colors'
+                className='w-full text-[12px] py-1.5 rounded-[12px] text-center transition-colors'
                 style={{ color: "var(--text-muted)" }}
                 onMouseEnter={(e) =>
                   (e.currentTarget.style.background = "var(--bg-hover)")
@@ -1326,7 +1327,7 @@ function PageTreeNode({
       >
         <button
           onClick={() => onSelect(node.id)}
-          className='w-full flex items-center gap-0.5 rounded-[4px] py-[3px] pr-2 text-left text-sm transition-colors'
+          className='w-full flex items-center gap-0.5 rounded-[10px] py-[3px] pr-2 text-left text-sm transition-colors'
           style={{
             paddingLeft: `${6 + depth * 14}px`,
             background: active
@@ -1487,7 +1488,7 @@ function ProfileDropdown({
     >
       <button
         onClick={() => setOpen((v) => !v)}
-        className='w-full flex items-center gap-2 px-2 py-2 rounded-[6px] transition-colors text-left'
+        className='w-full flex items-center gap-2 px-2 py-2 rounded-[12px] transition-colors text-left'
         onMouseEnter={(e) =>
           (e.currentTarget.style.background = "var(--bg-hover)")
         }
@@ -1495,8 +1496,8 @@ function ProfileDropdown({
       >
         {/* Avatar */}
         <div
-          className='w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[11px] font-bold text-white'
-          style={{ background: isDark ? "#5b6af5" : "#2383e2" }}
+          className='w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[11px] font-bold text-[var(--on-accent)]'
+          style={{ background: "var(--accent-color)" }}
         >
           {initials}
         </div>
@@ -1531,7 +1532,7 @@ function ProfileDropdown({
 
       {open && (
         <div
-          className='absolute left-2 right-2 top-full mt-0.5 rounded-xl shadow-2xl border z-50 overflow-hidden'
+          className='absolute left-2 right-2 top-full mt-0.5 rounded-2xl shadow-2xl border z-50 overflow-hidden'
           style={{
             background: "var(--bg-primary)",
             borderColor: "var(--border-color)",
@@ -1571,13 +1572,13 @@ function ProfileDropdown({
                 <button
                   key={th.id}
                   onClick={() => onThemeChange(th.id)}
-                  className='flex items-center gap-2 px-2 py-1.5 rounded-[6px] text-[12px] text-left transition-colors'
+                  className='flex items-center gap-2 px-2 py-1.5 rounded-[12px] text-[12px] text-left transition-colors'
                   style={{
                     background:
                       theme === th.id ? "var(--bg-active)" : "transparent",
                     color:
                       theme === th.id
-                        ? "var(--accent-color)"
+                        ? "var(--accent-text)"
                         : "var(--text-primary)",
                     border:
                       theme === th.id
@@ -1592,7 +1593,7 @@ function ProfileDropdown({
                       borderColor: "var(--border-color)",
                     }}
                   />
-                  {th.label}
+                  {th.id === "dark" ? t.themeDark : t.themeLight}
                   {theme === th.id && (
                     <span className='ml-auto'>
                       <Ico.Check />
@@ -1613,7 +1614,7 @@ function ProfileDropdown({
                 <select
                   value={fontSize}
                   onChange={(e) => onFontChange(e.target.value as FontSize)}
-                  className='min-w-0 flex-1 max-w-[150px] rounded-[6px] border px-2 py-1.5 text-[11px] outline-none'
+                  className='min-w-0 flex-1 max-w-[150px] rounded-[12px] border px-2 py-1.5 text-[11px] outline-none'
                   style={{
                     background: "var(--bg-secondary)",
                     color: "var(--text-primary)",
@@ -1638,7 +1639,7 @@ function ProfileDropdown({
                 <select
                   value={lang}
                   onChange={(e) => onLangChange(e.target.value as Lang)}
-                  className='min-w-0 flex-1 max-w-[150px] rounded-[6px] border px-2 py-1.5 text-[11px] outline-none'
+                  className='min-w-0 flex-1 max-w-[150px] rounded-[12px] border px-2 py-1.5 text-[11px] outline-none'
                   style={{
                     background: "var(--bg-secondary)",
                     color: "var(--text-primary)",
@@ -1679,7 +1680,7 @@ function ProfileDropdown({
               <button
                 type='button'
                 onClick={onOpenFunSettings}
-                className='flex items-center justify-between gap-2 w-full rounded-[6px] px-2 py-1.5 -mx-1 transition-colors hover:bg-[var(--bg-hover)]'
+                className='flex items-center justify-between gap-2 w-full rounded-[12px] px-2 py-1.5 -mx-1 transition-colors hover:bg-[var(--bg-hover)]'
               >
                 <span className='flex items-center gap-2 text-[12px] font-medium' style={{ color: "var(--text-primary)" }}>
                   <span className='flex scale-[0.62] -my-1 -ml-1'>
@@ -1704,7 +1705,7 @@ function ProfileDropdown({
                 setOpen(false);
                 setShowActivityInsights(true);
               }}
-              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors'
+              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[12px] text-[13px] transition-colors'
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) =>
                 (e.currentTarget.style.background = "var(--bg-hover)")
@@ -1721,7 +1722,7 @@ function ProfileDropdown({
                 setOpen(false);
                 setShowChangePw(true);
               }}
-              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors'
+              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[12px] text-[13px] transition-colors'
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) =>
                 (e.currentTarget.style.background = "var(--bg-hover)")
@@ -1738,7 +1739,7 @@ function ProfileDropdown({
                 setOpen(false);
                 onLogout();
               }}
-              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors'
+              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[12px] text-[13px] transition-colors'
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) =>
                 (e.currentTarget.style.background = "var(--bg-hover)")
@@ -1932,7 +1933,7 @@ function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
         className='w-full flex flex-col items-center justify-center gap-1.5 rounded-[10px] border-2 border-dashed py-6 transition-colors'
         style={{
           borderColor: dragging ? "var(--accent-color)" : "var(--border-color)",
-          background: dragging ? "rgba(35,131,226,0.06)" : "transparent",
+          background: dragging ? "rgba(var(--accent-rgb),0.06)" : "transparent",
           color: "var(--text-muted)",
         }}
         onMouseEnter={(e) =>
@@ -1952,7 +1953,7 @@ function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
       </button>
       {uploadError && (
         <p
-          className='text-[12px] mt-2 rounded-[6px] px-3 py-2'
+          className='text-[12px] mt-2 rounded-[12px] px-3 py-2'
           style={{ background: "rgba(200,48,48,0.08)", color: "#c03030" }}
         >
           {uploadError}
@@ -1970,7 +1971,7 @@ function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
         {attachments.map((att) => (
           <div
             key={att.id}
-            className='flex items-center gap-3 px-3 py-2 rounded-[8px] border group transition-colors'
+            className='flex items-center gap-3 px-3 py-2 rounded-[14px] border group transition-colors'
             style={{
               borderColor: "var(--border-color)",
               background: "var(--bg-secondary)",
@@ -1994,7 +1995,7 @@ function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
             <a
               href={`${API}/pages/${pageId}/attachments/${att.id}/download`}
               download={att.originalName}
-              className='p-1 rounded-[4px] opacity-0 group-hover:opacity-100 transition-opacity'
+              className='p-1 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity'
               style={{ color: "var(--text-muted)" }}
               title='Download'
             >
@@ -2002,7 +2003,7 @@ function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
             </a>
             <button
               onClick={() => void handleDelete(att.id)}
-              className='p-1 rounded-[4px] opacity-0 group-hover:opacity-100 transition-opacity'
+              className='p-1 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity'
               style={{ color: "var(--text-muted)" }}
               title='Remove'
             >
@@ -2035,11 +2036,11 @@ function flattenTree(nodes: PageNode[]): PageNode[] {
 
 // Compact "getting started" card shown BELOW the Document Hub table.
 function activityHeatmapIntensity(count: number) {
-  if (count <= 0) return "rgba(35,131,226,0.04)";
-  if (count <= 1) return "rgba(35,131,226,0.12)";
-  if (count <= 3) return "rgba(35,131,226,0.22)";
-  if (count <= 6) return "rgba(35,131,226,0.34)";
-  return "rgba(35,131,226,0.48)";
+  if (count <= 0) return "rgba(var(--accent-rgb),0.04)";
+  if (count <= 1) return "rgba(var(--accent-rgb),0.12)";
+  if (count <= 3) return "rgba(var(--accent-rgb),0.22)";
+  if (count <= 6) return "rgba(var(--accent-rgb),0.34)";
+  return "rgba(var(--accent-rgb),0.48)";
 }
 
 function activityHeatmapCellStyle(count: number) {
@@ -2164,7 +2165,7 @@ function ActivityContributionHeatmap({
   const forwardDisabled = offset <= 0;
 
   return (
-    <div className='rounded-xl border p-3 sm:p-4' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
+    <div className='rounded-2xl border p-3 sm:p-4' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
       <div className='flex items-center justify-between gap-2 mb-3 text-[11px]' style={{ color: "var(--text-muted)" }}>
         <span className='truncate tabular-nums'>{rangeLabel}</span>
         <div className='flex items-center gap-2 shrink-0'>
@@ -2266,7 +2267,7 @@ function WelcomeCard({
   const [tab, setTab] = useState<"page" | "guide">("page");
 
   return (
-    <div className='rounded-xl border p-4 mt-8' style={{ borderColor: "var(--border-color)", background: "var(--bg-secondary)" }} data-analytics-zone='information-center'>
+    <div data-ledge className='rounded-2xl border p-4 mt-8' style={{ borderColor: "var(--border-color)", background: "var(--bg-secondary)" }} data-analytics-zone='information-center'>
       <div className='flex flex-wrap items-center gap-2 mb-3'>
         <div className='flex items-center gap-1 rounded-full border p-1' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
           {([ ["page", t.tabPage], ["guide", t.tabGuide] ] as const).map(([key, label]) => (
@@ -2275,7 +2276,7 @@ function WelcomeCard({
               type='button'
               onClick={() => setTab(key)}
               className='px-3 py-1.5 text-[12px] rounded-full border transition-colors'
-              style={{ borderColor: tab === key ? "var(--accent-color)" : "transparent", color: tab === key ? "var(--accent-color)" : "var(--text-muted)", background: tab === key ? "rgba(35,131,226,0.08)" : "transparent" }}
+              style={{ borderColor: tab === key ? "var(--accent-color)" : "transparent", color: tab === key ? "var(--accent-text)" : "var(--text-muted)", background: tab === key ? "rgba(var(--accent-rgb),0.08)" : "transparent" }}
             >
               {label}
             </button>
@@ -2295,7 +2296,7 @@ function WelcomeCard({
       </div>
 
       {tab === "page" ? (
-        <div className='rounded-xl border p-3 sm:p-4' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
+        <div className='rounded-2xl border p-3 sm:p-4' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
           <h3 className='text-[14px] font-semibold mb-3' style={{ color: "var(--text-primary)" }}>{t.contributionChart}</h3>
           {activityLoading ? (
             <div className='space-y-2' aria-label='Loading contribution chart'>
@@ -2318,8 +2319,8 @@ function WelcomeCard({
         <div className='space-y-3'>
           <div className='grid gap-1.5' style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
             {SLASH_ITEMS.map((item) => (
-              <div key={item.title} className='flex items-center gap-2 px-2 py-1.5 rounded-[6px]' style={{ background: "var(--bg-primary)", border: "1px solid var(--border-color)" }} title={item.subtitle}>
-                <span className='flex items-center justify-center w-6 h-6 rounded-[5px] text-[12px] shrink-0' style={{ background: "var(--bg-hover)", color: "var(--text-primary)" }}>{item.icon}</span>
+              <div key={item.title} className='flex items-center gap-2 px-2 py-1.5 rounded-[12px]' style={{ background: "var(--bg-primary)", border: "1px solid var(--border-color)" }} title={item.subtitle}>
+                <span className='flex items-center justify-center w-6 h-6 rounded-[8px] text-[12px] shrink-0' style={{ background: "var(--bg-hover)", color: "var(--text-primary)" }}>{item.icon}</span>
                 <div className='min-w-0'>
                   <div className='text-[12px] font-medium leading-none truncate' style={{ color: "var(--text-primary)" }}>{item.title}</div>
                   <div className='text-[10px] mt-1 leading-tight truncate' style={{ color: "var(--text-muted)" }}>{item.subtitle}</div>
@@ -2327,9 +2328,9 @@ function WelcomeCard({
               </div>
             ))}
           </div>
-          <div className='flex flex-wrap gap-2 items-center justify-between rounded-xl border px-3 py-2' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
+          <div className='flex flex-wrap gap-2 items-center justify-between rounded-2xl border px-3 py-2' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
             <p className='text-[12px]' style={{ color: "var(--text-muted)" }}>Open a page and type <kbd className='px-1 py-0.5 rounded border text-[11px] font-mono' style={{ borderColor: "var(--border-color)", background: "var(--bg-secondary)", color: "var(--text-primary)" }}>/</kbd> to insert blocks, or start typing to write.</p>
-            <button type='button' onClick={onNewPage} className='flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-sm font-medium text-white transition-colors' style={{ background: "var(--accent-color)" }} onMouseEnter={(e) => (e.currentTarget.style.background = "var(--accent-hover)")} onMouseLeave={(e) => (e.currentTarget.style.background = "var(--accent-color)")}>
+            <button type='button' onClick={onNewPage} className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] transition-colors' style={{ background: "var(--accent-color)" }} onMouseEnter={(e) => (e.currentTarget.style.background = "var(--accent-hover)")} onMouseLeave={(e) => (e.currentTarget.style.background = "var(--accent-color)")}>
               <Ico.Plus /> New page
             </button>
           </div>
@@ -2476,7 +2477,7 @@ function TodoView({
             }
           }}
           placeholder='Add a task and press Enter…'
-          className='flex-1 text-sm px-3 py-2 rounded-[8px] border outline-none min-w-0'
+          className='flex-1 text-sm px-3 py-2 rounded-[14px] border outline-none min-w-0'
           style={{
             borderColor: "var(--border-color)",
             background: "var(--bg-secondary)",
@@ -2485,7 +2486,7 @@ function TodoView({
         />
         <button
           onClick={addItem}
-          className='px-3 py-2 rounded-[8px] text-sm font-medium text-white shrink-0'
+          className='px-3 py-2 rounded-[14px] text-sm font-medium text-[var(--on-accent)] shrink-0'
           style={{ background: "var(--accent-color)" }}
         >
           Add
@@ -2508,7 +2509,7 @@ function TodoView({
           {items.map((it) => (
             <div
               key={it.id}
-              className='group px-3 py-2 rounded-[8px]'
+              className='group px-3 py-2 rounded-[14px]'
               style={{
                 border: "1px solid var(--border-color)",
                 background: "var(--bg-secondary)",
@@ -2524,13 +2525,13 @@ function TodoView({
                     { immediate: true },
                   )
                 }
-                className='shrink-0 w-5 h-5 rounded-[5px] flex items-center justify-center border transition-colors'
+                className='shrink-0 w-5 h-5 rounded-[8px] flex items-center justify-center border transition-colors'
                 style={{
                   borderColor: it.done
                     ? "var(--accent-color)"
                     : "var(--border-color)",
                   background: it.done ? "var(--accent-color)" : "transparent",
-                  color: "#fff",
+                  color: "var(--on-accent)",
                 }}
                 title={it.done ? "Mark not done" : "Mark done"}
               >
@@ -2631,7 +2632,7 @@ function TodoView({
               >
                 <span className='flex items-center gap-1.5'>
                   <span
-                    className='relative flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1.5 rounded-[6px] border'
+                    className='relative flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1.5 rounded-[12px] border'
                     style={{
                       borderColor: it.dueDate ? "rgba(224,168,0,0.5)" : "var(--border-color)",
                       color: it.dueDate ? "#b8860b" : "var(--text-muted)",
@@ -2675,7 +2676,7 @@ function TodoView({
                 </span>
                 <button
                   onClick={() => setConfirmDelete(it)}
-                  className='flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1.5 rounded-[6px] border'
+                  className='flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1.5 rounded-[12px] border'
                   style={{ borderColor: "rgba(200,48,48,0.4)", color: "#c03030" }}
                 >
                   <Ico.Trash /> Delete
@@ -2716,7 +2717,7 @@ function TodoView({
             <div className='flex gap-2 justify-end'>
               <button
                 onClick={() => setConfirmDelete(null)}
-                className='px-4 py-2 rounded-[8px] text-sm font-medium border'
+                className='px-4 py-2 rounded-[14px] text-sm font-medium border'
                 style={{ borderColor: "var(--border-color)", color: "var(--text-primary)" }}
               >
                 No, keep it
@@ -2726,7 +2727,7 @@ function TodoView({
                   update(items.filter((x) => x.id !== confirmDelete.id), { immediate: true });
                   setConfirmDelete(null);
                 }}
-                className='px-4 py-2 rounded-[8px] text-sm font-medium text-white'
+                className='px-4 py-2 rounded-[14px] text-sm font-medium text-[var(--on-accent)]'
                 style={{ background: "#c03030" }}
               >
                 Yes, delete
@@ -2831,7 +2832,7 @@ function TodoCalendar({ items }: { items: TodoItemT[] }) {
                   booked
                     ? { background: "#f5c518", color: "#3a2f00", fontWeight: 700, cursor: "default" }
                     : isToday
-                      ? { border: "1px solid var(--accent-color)", color: "var(--accent-color)", fontWeight: 600 }
+                      ? { border: "1px solid var(--accent-color)", color: "var(--accent-text)", fontWeight: 600 }
                       : { color: "var(--text-primary)" }
                 }
               >
@@ -2839,7 +2840,7 @@ function TodoCalendar({ items }: { items: TodoItemT[] }) {
               </span>
               {booked && hoverKey === key && (
                 <div
-                  className='absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-[170px] rounded-[8px] border shadow-xl px-2.5 py-2 z-50 pointer-events-none text-left'
+                  className='absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-[170px] rounded-[14px] border shadow-xl px-2.5 py-2 z-50 pointer-events-none text-left'
                   style={{ background: "var(--bg-primary)", borderColor: "var(--border-color)" }}
                 >
                   <div className='text-[10px] font-semibold mb-1' style={{ color: "var(--text-muted)" }}>
@@ -2943,7 +2944,7 @@ function DocumentHub({
         <div className='flex items-center gap-2 shrink-0'>
           <button
             onClick={onOpenTodo}
-            className='flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-sm font-medium border transition-colors'
+            className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium border transition-colors'
             style={{ borderColor: "var(--border-color)", color: "var(--text-primary)", background: "transparent" }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.background = "var(--bg-hover)")
@@ -2956,7 +2957,7 @@ function DocumentHub({
           </button>
           <button
             onClick={onNewPage}
-            className='flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-sm font-medium text-white transition-colors'
+            className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] transition-colors'
             style={{ background: "var(--accent-color)" }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.background = "var(--accent-hover)")
@@ -2978,7 +2979,7 @@ function DocumentHub({
             className='text-[12px] px-3 py-1 rounded-full border transition-colors font-medium'
             style={{
               background: !filterTag ? "var(--accent-color)" : "transparent",
-              color: !filterTag ? "#fff" : "var(--text-muted)",
+              color: !filterTag ? "var(--on-accent)" : "var(--text-muted)",
               borderColor: !filterTag
                 ? "var(--accent-color)"
                 : "var(--border-color)",
@@ -3022,7 +3023,7 @@ function DocumentHub({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.searchDocs}
-            className='w-full text-base sm:text-sm pl-8 pr-3 py-1.5 rounded-[8px] border outline-none'
+            className='w-full text-base sm:text-sm pl-8 pr-3 py-1.5 rounded-[14px] border outline-none'
             style={{
               borderColor: "var(--border-color)",
               background: "var(--bg-secondary)",
@@ -3035,7 +3036,7 @@ function DocumentHub({
             <button
               onClick={() => setPageNum((p) => Math.max(0, p - 1))}
               disabled={safePage === 0}
-              className='px-2.5 py-1 rounded-[6px] border text-[12px] transition-colors disabled:opacity-40 disabled:cursor-default'
+              className='px-2.5 py-1 rounded-[12px] border text-[12px] transition-colors disabled:opacity-40 disabled:cursor-default'
               style={{
                 borderColor: "var(--border-color)",
                 color: "var(--text-muted)",
@@ -3056,7 +3057,7 @@ function DocumentHub({
                 setPageNum((p) => Math.min(totalPages - 1, p + 1))
               }
               disabled={safePage >= totalPages - 1}
-              className='px-2.5 py-1 rounded-[6px] border text-[12px] transition-colors disabled:opacity-40 disabled:cursor-default'
+              className='px-2.5 py-1 rounded-[12px] border text-[12px] transition-colors disabled:opacity-40 disabled:cursor-default'
               style={{
                 borderColor: "var(--border-color)",
                 color: "var(--text-muted)",
@@ -3070,7 +3071,8 @@ function DocumentHub({
 
       {/* Table */}
       <div
-        className='rounded-xl border overflow-hidden'
+        data-ledge
+        className='rounded-2xl border overflow-hidden'
         style={{ borderColor: "var(--border-color)" }}
       >
         {/* Table header — title, tags, and actions on desktop; title only on mobile */}
@@ -3193,7 +3195,7 @@ function DocumentHub({
                     e.stopPropagation();
                     onToggleStar(page.id, !page.isStarred);
                   }}
-                  className={`p-1 rounded-[4px] transition-all ${
+                  className={`p-1 rounded-[10px] transition-all ${
                     page.isStarred ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                   }`}
                   style={{ color: "var(--text-muted)" }}
@@ -3207,7 +3209,7 @@ function DocumentHub({
                     e.stopPropagation();
                     onDeletePage(page.id);
                   }}
-                  className='opacity-0 group-hover:opacity-100 p-1 rounded-[4px] transition-all'
+                  className='opacity-0 group-hover:opacity-100 p-1 rounded-[10px] transition-all'
                   style={{ color: "var(--text-muted)" }}
                   title='Move to trash'
                 >
@@ -3218,7 +3220,7 @@ function DocumentHub({
                     e.stopPropagation();
                     onSelectPage(page.id);
                   }}
-                  className='opacity-0 group-hover:opacity-100 flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-[4px] border transition-all'
+                  className='opacity-0 group-hover:opacity-100 flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-[10px] border transition-all'
                   style={{
                     borderColor: "var(--border-color)",
                     color: "var(--text-muted)",
@@ -3257,7 +3259,7 @@ function DocumentHub({
         />
       ) : activitySummary && !activityLoading ? (
         <div
-          className='rounded-xl border p-3 mt-8'
+          className='rounded-2xl border p-3 mt-8'
           style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}
           data-analytics-zone='information-center'
         >
@@ -3355,7 +3357,7 @@ function SearchModal({
       onClick={onClose}
     >
       <div
-        className='w-full max-w-[580px] mx-4 rounded-xl shadow-2xl overflow-hidden'
+        className='w-full max-w-[580px] mx-4 rounded-2xl shadow-2xl overflow-hidden'
         style={{
           background: "var(--bg-primary)",
           border: "1px solid var(--border-color)",
@@ -3445,7 +3447,7 @@ function SearchModal({
                   {r.updatedAt && (
                     <span
                       className='text-[11px] tabular-nums whitespace-nowrap'
-                      style={{ color: "var(--accent-color)", opacity: 0.75 }}
+                      style={{ color: "var(--accent-text)", opacity: 0.75 }}
                       title={`Last updated ${formatVersionLogTimestamp(r.updatedAt)}`}
                     >
                       {formatSearchUpdated(r.updatedAt)}
@@ -3587,7 +3589,7 @@ function RevisionDrawer({
                 onClick={() => void restore(rev.id)}
                 disabled={!!restoring}
                 className='text-[11px] font-medium shrink-0 transition-colors disabled:opacity-40'
-                style={{ color: "var(--accent-color)" }}
+                style={{ color: "var(--accent-text)" }}
               >
                 {restoring === rev.id ? "..." : t.restore}
               </button>
@@ -3782,7 +3784,7 @@ function ProfileActivityDrawer({
         {
           label: "Clicks",
           data: (summary?.topTargets ?? []).slice(0, 5).map((item) => item.count),
-          backgroundColor: isDark ? "rgba(126, 192, 245, 0.96)" : "rgba(35, 131, 226, 0.75)",
+          backgroundColor: isDark ? "rgba(255, 154, 82, 0.96)" : "rgba(232, 99, 10, 0.75)",
           borderRadius: 6,
           borderSkipped: false as const,
         },
@@ -3857,11 +3859,11 @@ function ProfileActivityDrawer({
           <button
             type='button'
             onClick={() => setPinned((v) => !v)}
-            className='px-2 py-1 rounded-[6px] border text-[11px] transition-colors'
+            className='px-2 py-1 rounded-[12px] border text-[11px] transition-colors'
             style={{
               borderColor: pinned ? "var(--accent-color)" : "var(--border-color)",
-              color: pinned ? "var(--accent-color)" : "var(--text-muted)",
-              background: pinned ? "rgba(35,131,226,0.08)" : "transparent",
+              color: pinned ? "var(--accent-text)" : "var(--text-muted)",
+              background: pinned ? "rgba(var(--accent-rgb),0.08)" : "transparent",
             }}
             title={pinned ? "Pinned" : "Auto-hide enabled"}
           >
@@ -3878,13 +3880,13 @@ function ProfileActivityDrawer({
           <button
             type='button'
             onClick={() => setTab("graphical")}
-            className='px-3 py-1.5 text-[12px] rounded-[6px] border transition-colors'
+            className='px-3 py-1.5 text-[12px] rounded-[12px] border transition-colors'
             style={{
               borderColor:
                 tab === "graphical" ? "var(--accent-color)" : "var(--border-color)",
-              color: tab === "graphical" ? "var(--accent-color)" : "var(--text-muted)",
+              color: tab === "graphical" ? "var(--accent-text)" : "var(--text-muted)",
               background:
-                tab === "graphical" ? "rgba(35,131,226,0.08)" : "transparent",
+                tab === "graphical" ? "rgba(var(--accent-rgb),0.08)" : "transparent",
             }}
           >
             {t.graphical}
@@ -3892,13 +3894,13 @@ function ProfileActivityDrawer({
           <button
             type='button'
             onClick={() => setTab("list")}
-            className='px-3 py-1.5 text-[12px] rounded-[6px] border transition-colors'
+            className='px-3 py-1.5 text-[12px] rounded-[12px] border transition-colors'
             style={{
               borderColor:
                 tab === "list" ? "var(--accent-color)" : "var(--border-color)",
-              color: tab === "list" ? "var(--accent-color)" : "var(--text-muted)",
+              color: tab === "list" ? "var(--accent-text)" : "var(--text-muted)",
               background:
-                tab === "list" ? "rgba(35,131,226,0.08)" : "transparent",
+                tab === "list" ? "rgba(var(--accent-rgb),0.08)" : "transparent",
             }}
           >
             {t.listView}
@@ -3949,7 +3951,7 @@ function ProfileActivityDrawer({
                   ))}
                 </div>
               ) : (
-                <div className='rounded-xl border p-3' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
+                <div className='rounded-2xl border p-3' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
                   <div className='mb-2 flex items-center justify-between text-[10px]' style={{ color: "var(--text-muted)" }}>
                     <span>{t.daysLabel14}</span>
                     <span>{t.today}</span>
@@ -3984,7 +3986,7 @@ function ProfileActivityDrawer({
               <h4 className='text-[12px] font-semibold mb-2' style={{ color: "var(--text-primary)" }}>
                 {t.topInteractions}
               </h4>
-              <div className='h-[160px] rounded-xl border p-2' style={{ borderColor: "var(--border-color)" }}>
+              <div className='h-[160px] rounded-2xl border p-2' style={{ borderColor: "var(--border-color)" }}>
                 <Bar data={barData} options={barOptions} />
               </div>
             </section>
@@ -3997,11 +3999,11 @@ function ProfileActivityDrawer({
             <div className='space-y-2'>
               {loading && !summary ? (
                 Array.from({ length: 5 }).map((_, index) => (
-                  <div key={index} className='h-12 rounded-xl border animate-pulse' style={{ borderColor: "var(--border-color)", background: "var(--bg-hover)" }} />
+                  <div key={index} className='h-12 rounded-2xl border animate-pulse' style={{ borderColor: "var(--border-color)", background: "var(--bg-hover)" }} />
                 ))
               ) : recentEvents.length > 0 ? (
                 recentEvents.slice(0, 10).map((event) => (
-                  <div key={`${event.createdAt}-${event.eventType}-${event.target ?? event.pageId ?? "event"}`} className='rounded-xl border px-3 py-2.5' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
+                  <div key={`${event.createdAt}-${event.eventType}-${event.target ?? event.pageId ?? "event"}`} className='rounded-2xl border px-3 py-2.5' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
                     <div className='flex items-start justify-between gap-3'>
                       <div className='min-w-0'>
                         <div className='text-[12px] font-medium truncate' style={{ color: "var(--text-primary)" }}>
@@ -4036,8 +4038,8 @@ function ProfileActivityDrawer({
 // ────────────────────────────────────────────────────────────
 
 const THEMES: { id: Theme; label: string; dot: string }[] = [
-  { id: "dark", label: "Dark", dot: "#191919" },
-  { id: "muji", label: "Muji", dot: "#f5f0e8" },
+  { id: "light", label: "Light", dot: "#ffffff" },
+  { id: "dark", label: "Dark", dot: "#161616" },
 ];
 
 function ThemePicker({
@@ -4052,14 +4054,14 @@ function ThemePicker({
     <div className='relative'>
       <button
         onClick={() => setOpen((v) => !v)}
-        className='flex items-center gap-2 w-full px-2.5 py-1.5 rounded-[4px] text-[12px] transition-colors'
+        className='flex items-center gap-2 w-full px-2.5 py-1.5 rounded-[10px] text-[12px] transition-colors'
         style={{ color: "var(--text-muted)" }}
         onMouseEnter={(e) =>
           (e.currentTarget.style.background = "var(--bg-hover)")
         }
         onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
       >
-        {current === "dark" || current === "vscode" ? (
+        {current === "dark" ? (
           <Ico.Moon />
         ) : (
           <Ico.Sun />
@@ -4070,7 +4072,7 @@ function ThemePicker({
       </button>
       {open && (
         <div
-          className='absolute bottom-full left-0 mb-1 w-[160px] rounded-xl shadow-xl border py-1 z-50'
+          className='absolute bottom-full left-0 mb-1 w-[160px] rounded-2xl shadow-xl border py-1 z-50'
           style={{
             background: "var(--bg-primary)",
             borderColor: "var(--border-color)",
@@ -4087,7 +4089,7 @@ function ThemePicker({
               style={{
                 color:
                   current === t.id
-                    ? "var(--accent-color)"
+                    ? "var(--accent-text)"
                     : "var(--text-primary)",
               }}
               onMouseEnter={(e) =>
@@ -4144,11 +4146,11 @@ function FontPicker({
         <button
           key={f.id}
           onClick={() => onChange(f.id)}
-          className='text-[11px] px-2 py-0.5 rounded-[4px] font-medium transition-colors'
+          className='text-[11px] px-2 py-0.5 rounded-[10px] font-medium transition-colors'
           style={{
             background:
               current === f.id ? "var(--accent-color)" : "var(--bg-hover)",
-            color: current === f.id ? "#fff" : "var(--text-muted)",
+            color: current === f.id ? "var(--on-accent)" : "var(--text-muted)",
           }}
         >
           {f.label}
@@ -4169,7 +4171,7 @@ function Toast({ msg, onDismiss }: { msg: string; onDismiss: () => void }) {
   }, [onDismiss]);
   return (
     <div
-      className='fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white shadow-2xl'
+      className='fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-white shadow-2xl'
       style={{ background: "var(--text-primary)" }}
     >
       <span className='flex-1'>{msg}</span>
@@ -4234,7 +4236,7 @@ function ChangePasswordModal({
       onClick={onClose}
     >
       <div
-        className='w-full max-w-[360px] mx-4 rounded-xl shadow-2xl border p-6'
+        className='w-full max-w-[360px] mx-4 rounded-2xl shadow-2xl border p-6'
         style={{
           background: "var(--bg-primary)",
           borderColor: "var(--border-color)",
@@ -4264,7 +4266,7 @@ function ChangePasswordModal({
             </p>
             <button
               onClick={onClose}
-              className='w-full py-2 rounded-[6px] text-sm font-medium text-white mt-2'
+              className='w-full py-2 rounded-[12px] text-sm font-medium text-[var(--on-accent)] mt-2'
               style={{ background: "var(--accent-color)" }}
             >
               {t.close}
@@ -4289,7 +4291,7 @@ function ChangePasswordModal({
                   value={value}
                   onChange={(e) => set(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void submit()}
-                  className='w-full rounded-[6px] border px-3 py-2 text-sm outline-none'
+                  className='w-full rounded-[12px] border px-3 py-2 text-sm outline-none'
                   style={{
                     background: "var(--input-bg)",
                     borderColor: "var(--border-color)",
@@ -4300,7 +4302,7 @@ function ChangePasswordModal({
             ))}
             {err && (
               <p
-                className='text-[12px] px-3 py-2 rounded-[6px]'
+                className='text-[12px] px-3 py-2 rounded-[12px]'
                 style={{ background: "rgba(200,48,48,0.08)", color: "#c83030" }}
               >
                 {err}
@@ -4309,7 +4311,7 @@ function ChangePasswordModal({
             <button
               onClick={() => void submit()}
               disabled={busy}
-              className='w-full py-2.5 rounded-[6px] text-sm font-medium text-white mt-1 disabled:opacity-60'
+              className='w-full py-2.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] mt-1 disabled:opacity-60'
               style={{ background: "var(--accent-color)" }}
             >
               {busy ? t.saving : t.updatePassword}
@@ -4379,7 +4381,7 @@ function ResetPasswordPage({ token }: { token: string }) {
         </div>
 
         <div
-          className='rounded-xl border p-6 space-y-3'
+          className='rounded-2xl border p-6 space-y-3'
           style={{
             background: "var(--bg-primary)",
             borderColor: "var(--border-color)",
@@ -4416,7 +4418,7 @@ function ResetPasswordPage({ token }: { token: string }) {
                     value={value}
                     onChange={(e) => set(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && void submit()}
-                    className='w-full rounded-[6px] border px-3 py-2 text-sm outline-none'
+                    className='w-full rounded-[12px] border px-3 py-2 text-sm outline-none'
                     style={{
                       background: "var(--input-bg)",
                       borderColor: "var(--border-color)",
@@ -4428,7 +4430,7 @@ function ResetPasswordPage({ token }: { token: string }) {
               ))}
               {err && (
                 <div
-                  className='rounded-[6px] border px-3 py-2 text-xs'
+                  className='rounded-[12px] border px-3 py-2 text-xs'
                   style={{
                     background: "rgba(200,48,48,0.08)",
                     borderColor: "rgba(200,48,48,0.3)",
@@ -4441,7 +4443,7 @@ function ResetPasswordPage({ token }: { token: string }) {
               <button
                 onClick={() => void submit()}
                 disabled={busy}
-                className='w-full rounded-[6px] py-2.5 text-sm font-medium text-white disabled:opacity-60'
+                className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] disabled:opacity-60'
                 style={{ background: "var(--accent-color)" }}
               >
                 {busy ? "Saving..." : "Set new password"}
@@ -4556,7 +4558,7 @@ function KpiCard({
       <span
         className={`font-semibold leading-tight ${compact ? "text-[18px]" : "text-[26px]"}`}
         style={{
-          color: accent ? "var(--accent-color)" : "var(--text-primary)",
+          color: accent ? "var(--accent-text)" : "var(--text-primary)",
         }}
       >
         {value}
@@ -4616,7 +4618,7 @@ function MonitoringPanel({ lang }: { lang: Lang }) {
     <div className='space-y-6'>
       {err && (
         <div
-          className='text-[12px] px-3 py-2 rounded-[6px]'
+          className='text-[12px] px-3 py-2 rounded-[12px]'
           style={{ background: "var(--bg-hover)", color: "#c03030" }}
         >
           {err}
@@ -4681,7 +4683,7 @@ function MonitoringPanel({ lang }: { lang: Lang }) {
               {t.live} · {Math.max(0, Math.round((Date.now() - lastTick) / 1000))}s
             </span>
             <div
-              className='flex rounded-[6px] overflow-hidden border'
+              className='flex rounded-[12px] overflow-hidden border'
               style={{ borderColor: "var(--border-color)" }}
             >
               {(["6h", "12h", "24h"] as MetricWindow[]).map((w) => (
@@ -4693,7 +4695,7 @@ function MonitoringPanel({ lang }: { lang: Lang }) {
                     background:
                       window === w ? "var(--accent-color)" : "transparent",
                     color:
-                      window === w ? "#fff" : "var(--text-muted)",
+                      window === w ? "var(--on-accent)" : "var(--text-muted)",
                   }}
                 >
                   {w}
@@ -4805,7 +4807,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
             setSearch(e.target.value);
           }}
           placeholder={t.searchUsers}
-          className='flex-1 max-w-[320px] px-3 py-1.5 rounded-[6px] text-[13px] outline-none border'
+          className='flex-1 max-w-[320px] px-3 py-1.5 rounded-[12px] text-[13px] outline-none border'
           style={{
             background: "var(--bg-primary)",
             borderColor: "var(--border-color)",
@@ -4822,7 +4824,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className='px-2.5 py-1 rounded-[6px] border disabled:opacity-40'
+                className='px-2.5 py-1 rounded-[12px] border disabled:opacity-40'
                 style={{
                   borderColor: "var(--border-color)",
                   color: "var(--text-primary)",
@@ -4836,7 +4838,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className='px-2.5 py-1 rounded-[6px] border disabled:opacity-40'
+                className='px-2.5 py-1 rounded-[12px] border disabled:opacity-40'
                 style={{
                   borderColor: "var(--border-color)",
                   color: "var(--text-primary)",
@@ -4851,7 +4853,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
 
       {err && (
         <div
-          className='text-[12px] px-3 py-2 rounded-[6px]'
+          className='text-[12px] px-3 py-2 rounded-[12px]'
           style={{ background: "var(--bg-hover)", color: "#c03030" }}
         >
           {err}
@@ -4940,7 +4942,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
                         value={u.roleKey}
                         disabled={savingId === u.id}
                         onChange={(e) => void changeRole(u, e.target.value)}
-                        className='px-2 py-1 rounded-[6px] text-[12px] outline-none border'
+                        className='px-2 py-1 rounded-[12px] text-[12px] outline-none border'
                         style={{
                           background: "var(--bg-primary)",
                           borderColor: "var(--border-color)",
@@ -4956,7 +4958,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
                       <button
                         type='button'
                         onClick={() => setActivityUser(u)}
-                        className='px-2 py-1 rounded-[6px] border text-[12px] transition-colors'
+                        className='px-2 py-1 rounded-[12px] border text-[12px] transition-colors'
                         style={{
                           borderColor: "var(--border-color)",
                           color: "var(--text-muted)",
@@ -4992,7 +4994,7 @@ function UserManagementPanel({ csrf, lang, isDark }: { csrf: string; lang: Lang;
 }
 
 // Distinct series colors for the top-5-users composite chart.
-const ANALYSIS_SERIES = ["#2383e2", "#e0a13b", "#3bb273", "#c85c5c", "#8b6fc4"];
+const ANALYSIS_SERIES = ["#e8630a", "#e0a13b", "#3bb273", "#c85c5c", "#8b6fc4"];
 
 // Red for 5xx (server errors), amber for 4xx (client/permission errors).
 function analysisStatusColor(status: number): string {
@@ -5096,8 +5098,8 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
         {
           label: t.totalEvents,
           data: (data?.daily ?? []).map((d) => d.events),
-          borderColor: "#2383e2",
-          backgroundColor: "rgba(35,131,226,0.18)",
+          borderColor: "#e8630a",
+          backgroundColor: "rgba(232, 99, 10, 0.18)",
           fill: true,
           tension: 0.3,
           pointRadius: 0,
@@ -5173,7 +5175,7 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
         {
           label: t.totalEvents,
           data: data?.hourly ?? [],
-          backgroundColor: "rgba(35,131,226,0.7)",
+          backgroundColor: "rgba(232, 99, 10, 0.7)",
           borderRadius: 3,
         },
       ],
@@ -5228,7 +5230,7 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
   return (
     <div className='space-y-6'>
       {err && (
-        <div className='text-[12px] px-3 py-2 rounded-[6px]' style={{ background: "var(--bg-hover)", color: "#c03030" }}>
+        <div className='text-[12px] px-3 py-2 rounded-[12px]' style={{ background: "var(--bg-hover)", color: "#c03030" }}>
           {err}
         </div>
       )}
@@ -5239,11 +5241,11 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
           <button
             key={w}
             onClick={() => setWindow(w)}
-            className='px-3 py-1.5 text-[12px] rounded-[6px] border transition-colors'
+            className='px-3 py-1.5 text-[12px] rounded-[12px] border transition-colors'
             style={{
               borderColor: window === w ? "var(--accent-color)" : "var(--border-color)",
-              color: window === w ? "var(--accent-color)" : "var(--text-muted)",
-              background: window === w ? "rgba(35,131,226,0.08)" : "transparent",
+              color: window === w ? "var(--accent-text)" : "var(--text-muted)",
+              background: window === w ? "rgba(var(--accent-rgb),0.08)" : "transparent",
             }}
           >
             {w}
@@ -5261,7 +5263,7 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
             style={{
               background: "var(--accent-color)",
               opacity: refreshFlash ? 1 : 0.55,
-              boxShadow: refreshFlash ? "0 0 8px 3px rgba(35,131,226,0.85)" : "none",
+              boxShadow: refreshFlash ? "0 0 8px 3px rgba(var(--accent-rgb),0.85)" : "none",
               transform: refreshFlash ? "scale(1.6)" : "scale(1)",
             }}
           />
@@ -5271,7 +5273,7 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
           <select
             value={refreshSec}
             onChange={(e) => setRefreshSec(Number(e.target.value))}
-            className='rounded-[6px] border px-2 py-1 text-[11px] outline-none'
+            className='rounded-[12px] border px-2 py-1 text-[11px] outline-none'
             style={{
               background: "var(--bg-secondary)",
               color: "var(--text-primary)",
@@ -5389,7 +5391,7 @@ function ConfigurationManager({ csrf, lang, isDark }: { csrf: string; lang: Lang
   return (
     <div className='max-w-[1040px] mx-auto px-5 py-6 sm:px-8 sm:py-10 w-full' data-analytics-zone='admin-dashboard'>
       <div className='mb-1 flex items-center gap-2'>
-        <span style={{ color: "var(--accent-color)" }}>
+        <span style={{ color: "var(--accent-text)" }}>
           <Ico.Settings />
         </span>
         <h1
@@ -5971,6 +5973,8 @@ function FunSettingsModal({
   speed,
   sparkle,
   combo,
+  weather,
+  onWeather,
   onAnimals,
   onQuantity,
   onSpeed,
@@ -5984,6 +5988,8 @@ function FunSettingsModal({
   speed: 1 | 2 | 3;
   sparkle: boolean;
   combo: boolean;
+  weather: boolean;
+  onWeather: (v: boolean) => void;
   onAnimals: (v: AnimalKey[]) => void;
   onQuantity: (v: Quantity) => void;
   onSpeed: (v: 1 | 2 | 3) => void;
@@ -6013,7 +6019,7 @@ function FunSettingsModal({
   ];
   const cardStyle = (on: boolean): React.CSSProperties => ({
     borderColor: on ? "var(--accent-color)" : "var(--border-color)",
-    background: on ? "rgba(35,131,226,0.08)" : "transparent",
+    background: on ? "rgba(var(--accent-rgb),0.08)" : "transparent",
   });
 
   return (
@@ -6038,7 +6044,7 @@ function FunSettingsModal({
           <button
             type='button'
             onClick={onClose}
-            className='w-7 h-7 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[var(--bg-hover)]'
+            className='w-7 h-7 rounded-[12px] flex items-center justify-center transition-colors hover:bg-[var(--bg-hover)]'
             style={{ color: "var(--text-muted)" }}
             aria-label='Close'
           >
@@ -6047,6 +6053,7 @@ function FunSettingsModal({
         </div>
 
         <div className='px-5 py-4 space-y-5 max-h-[75vh] overflow-y-auto'>
+          <FunToggle on={weather} onClick={() => onWeather(!weather)} label={t.funWeather} />
           {/* Which critters */}
           <div>
             <div className='text-[11px] font-semibold uppercase tracking-wide mb-2' style={{ color: "var(--text-muted)" }}>
@@ -6067,7 +6074,7 @@ function FunSettingsModal({
                     <span className='flex h-8 items-center'>
                       <AnimalSprite type={key} px={CRITTER_BASE * 1.5} />
                     </span>
-                    <span className='text-[12px] font-medium' style={{ color: on ? "var(--accent-color)" : "var(--text-muted)" }}>
+                    <span className='text-[12px] font-medium' style={{ color: on ? "var(--accent-text)" : "var(--text-muted)" }}>
                       {label}
                     </span>
                   </button>
@@ -6093,10 +6100,10 @@ function FunSettingsModal({
                     className='flex flex-col items-center gap-0.5 rounded-[10px] border py-2.5 px-1 transition-all'
                     style={cardStyle(on)}
                   >
-                    <span className='text-[18px] font-bold leading-none' style={{ color: on ? "var(--accent-color)" : "var(--text-primary)" }}>
+                    <span className='text-[18px] font-bold leading-none' style={{ color: on ? "var(--accent-text)" : "var(--text-primary)" }}>
                       {count}
                     </span>
-                    <span className='text-[12px] font-medium' style={{ color: on ? "var(--accent-color)" : "var(--text-muted)" }}>
+                    <span className='text-[12px] font-medium' style={{ color: on ? "var(--accent-text)" : "var(--text-muted)" }}>
                       {label}
                     </span>
                     <span className='text-[10px] text-center leading-tight mt-0.5' style={{ color: "var(--text-muted)" }}>
@@ -6124,7 +6131,7 @@ function FunSettingsModal({
                     aria-pressed={on}
                     onClick={() => onSpeed(lv)}
                     className='rounded-[10px] border py-2 text-[12px] font-medium transition-all'
-                    style={{ ...cardStyle(on), color: on ? "var(--accent-color)" : "var(--text-muted)" }}
+                    style={{ ...cardStyle(on), color: on ? "var(--accent-text)" : "var(--text-muted)" }}
                   >
                     {label}
                   </button>
@@ -6357,7 +6364,7 @@ function TransactionMonitor() {
         </span>
       </div>
       <div
-        className='rounded-[6px] overflow-hidden'
+        className='rounded-[12px] overflow-hidden'
         style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-color)" }}
       >
         <svg
@@ -6389,7 +6396,11 @@ function TransactionMonitor() {
 
 export function App() {
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem("ymca_theme") as Theme) ?? "muji",
+    () => {
+      const saved = localStorage.getItem("ymca_theme");
+      if (saved) return saved === "dark" || saved === "vscode" ? "dark" : "light";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    },
   );
   const [fontSize, setFontSize] = useState<FontSize>(
     () => (localStorage.getItem("ymca_fs") as FontSize) ?? "normal",
@@ -6431,6 +6442,16 @@ export function App() {
     return v === 2 || v === 3 ? v : 1;
   });
   const isDark = theme === "dark";
+  const [weather, setWeather] = useState(
+    () => localStorage.getItem("ymca_weather") !== "off",
+  );
+  useEffect(() => {
+    localStorage.setItem("ymca_weather", weather ? "on" : "off");
+  }, [weather]);
+  const asked = import.meta.env.DEV
+    ? Number(new URLSearchParams(window.location.search).get("month"))
+    : 0;
+  const weatherNow = weatherOf(asked ? new Date(2026, asked - 1, 1) : new Date());
 
   // Check for reset-password token in URL — show reset page before any other render
   const resetToken = new URLSearchParams(window.location.search).get("token");
@@ -7931,7 +7952,7 @@ export function App() {
         >
           <div className='w-full max-w-[380px]'>
             <div className='text-center mb-7'>
-              <BrandIcon dark={theme === "dark" || theme === "vscode"} />
+              <BrandIcon dark={isDark} />
               <h1
                 className='text-2xl font-bold'
                 style={{ color: "var(--text-primary)" }}
@@ -7947,7 +7968,7 @@ export function App() {
             </div>
 
             <div
-              className='rounded-xl border p-6 space-y-3'
+              className='rounded-2xl border p-6 space-y-3'
               style={{
                 background: "var(--bg-primary)",
                 borderColor: "var(--border-color)",
@@ -7970,7 +7991,7 @@ export function App() {
                         e.key === "Enter" && void handleForgot()
                       }
                       autoFocus
-                      className='w-full rounded-[6px] border px-3 py-2 text-sm outline-none'
+                      className='w-full rounded-[12px] border px-3 py-2 text-sm outline-none'
                       style={{
                         background: "var(--input-bg)",
                         borderColor: "var(--border-color)",
@@ -7981,7 +8002,7 @@ export function App() {
                   </div>
                   {authErr && (
                     <div
-                      className='rounded-[6px] border px-3 py-2 text-xs'
+                      className='rounded-[12px] border px-3 py-2 text-xs'
                       style={{
                         background: "rgba(200,48,48,0.08)",
                         borderColor: "rgba(200,48,48,0.3)",
@@ -7994,7 +8015,7 @@ export function App() {
                   <button
                     onClick={() => void handleForgot()}
                     disabled={authBusy}
-                    className='w-full rounded-[6px] py-2.5 text-sm font-medium text-white disabled:opacity-60'
+                    className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] disabled:opacity-60'
                     style={{ background: "var(--accent-color)" }}
                   >
                     {authBusy ? T[lang].sending : T[lang].sendResetLink}
@@ -8017,7 +8038,7 @@ export function App() {
                   </p>
                   {forgotDevLink && (
                     <div
-                      className='text-left mt-3 p-3 rounded-[6px] border text-[11px] break-all'
+                      className='text-left mt-3 p-3 rounded-[12px] border text-[11px] break-all'
                       style={{
                         background: "var(--bg-hover)",
                         borderColor: "var(--border-color)",
@@ -8030,7 +8051,7 @@ export function App() {
                       <br />
                       <a
                         href={forgotDevLink}
-                        style={{ color: "var(--accent-color)" }}
+                        style={{ color: "var(--accent-text)" }}
                       >
                         {forgotDevLink}
                       </a>
@@ -8070,7 +8091,7 @@ export function App() {
       >
         <div className='w-full max-w-[380px]'>
           <div className='text-center mb-7'>
-            <BrandIcon dark={theme === "dark" || theme === "vscode"} />
+            <BrandIcon dark={isDark} />
             <h1
               className='text-2xl font-bold'
               style={{ color: "var(--text-primary)" }}
@@ -8087,7 +8108,7 @@ export function App() {
           </div>
 
           <div
-            className='relative rounded-xl border p-6 space-y-3'
+            className='relative rounded-2xl border p-6 space-y-3'
             style={{
               background: "var(--bg-primary)",
               borderColor: "var(--border-color)",
@@ -8131,7 +8152,7 @@ export function App() {
                 }}
                 onKeyDown={(e) => e.key === "Enter" && void handleAuth()}
                 autoFocus
-                className='w-full rounded-[6px] border px-3 py-2 text-base sm:text-sm outline-none transition'
+                className='w-full rounded-[12px] border px-3 py-2 text-base sm:text-sm outline-none transition'
                 style={{
                   background: "var(--input-bg)",
                   borderColor: "var(--border-color)",
@@ -8152,7 +8173,7 @@ export function App() {
                 value={authPw}
                 onChange={(e) => setAuthPw(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void handleAuth()}
-                className='w-full rounded-[6px] border px-3 py-2 text-base sm:text-sm outline-none transition'
+                className='w-full rounded-[12px] border px-3 py-2 text-base sm:text-sm outline-none transition'
                 style={{
                   background: "var(--input-bg)",
                   borderColor: "var(--border-color)",
@@ -8163,7 +8184,7 @@ export function App() {
             </div>
             {authErr && (
               <div
-                className='rounded-[6px] border px-3 py-2 text-xs'
+                className='rounded-[12px] border px-3 py-2 text-xs'
                 style={{
                   background: "rgba(200,48,48,0.08)",
                   borderColor: "rgba(200,48,48,0.3)",
@@ -8176,7 +8197,7 @@ export function App() {
             <button
               onClick={() => void handleAuth()}
               disabled={authBusy}
-              className='w-full rounded-[6px] py-2.5 text-sm font-medium text-white transition disabled:opacity-60 mt-1'
+              className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] transition disabled:opacity-60 mt-1'
               style={{ background: "var(--accent-color)" }}
             >
               {authBusy
@@ -8219,7 +8240,7 @@ export function App() {
                 <GoogleButton
                   clientId={googleClientId}
                   lang={lang}
-                  dark={theme === "dark" || theme === "vscode"}
+                  dark={isDark}
                   onToken={(idToken) => void handleGoogle(idToken)}
                 />
               </>
@@ -8296,6 +8317,17 @@ export function App() {
               borderColor: "var(--border-color)",
             }}
           >
+            <div className='flex items-center gap-2 px-3 pt-3 pb-1 text-[15px] font-bold'>
+              <img
+                src={`${import.meta.env.BASE_URL}${isDark ? "icon-dark" : "icon"}.svg`}
+                alt=''
+                width={28}
+                height={28}
+                className='rounded-[8px] border'
+                style={{ borderColor: "var(--border-color)" }}
+              />
+              Pelina
+            </div>
             {/* Profile at top */}
             <ProfileDropdown
               user={user}
@@ -8352,7 +8384,7 @@ export function App() {
                 <button
                   key={label}
                   onClick={action}
-                  className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors text-left'
+                  className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
                   style={{
                     color: "var(--text-primary)",
                     background: "transparent",
@@ -8410,7 +8442,7 @@ export function App() {
                           void handleSelectPage(p.id);
                           if (isMobileViewport()) setSidebarOpen(false);
                         }}
-                        className='group/star w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] text-[13px] cursor-pointer transition-colors hover:bg-[var(--bg-hover)]'
+                        className='group/star w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] text-[13px] cursor-pointer transition-colors hover:bg-[var(--bg-hover)]'
                         style={{ color: "var(--text-primary)" }}
                       >
                         <span className='w-4 flex justify-center shrink-0' style={{ color: "var(--text-muted)" }}>
@@ -8489,10 +8521,10 @@ export function App() {
                     setActivePage(null);
                     if (isMobileViewport()) setSidebarOpen(false);
                   }}
-                  className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors text-left'
+                  className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
                   style={{
                     color: showComa
-                      ? "var(--accent-color)"
+                      ? "var(--accent-text)"
                       : "var(--text-muted)",
                     background: showComa ? "var(--bg-active)" : "transparent",
                   }}
@@ -8510,7 +8542,7 @@ export function App() {
                     className='w-4 flex justify-center'
                     style={{
                       color: showComa
-                        ? "var(--accent-color)"
+                        ? "var(--accent-text)"
                         : "var(--text-muted)",
                     }}
                   >
@@ -8523,7 +8555,7 @@ export function App() {
               {/* Trash */}
               <button
                 onClick={() => setShowTrash((v) => !v)}
-                className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors'
+                className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors'
                 style={{
                   color: showTrash
                     ? "var(--text-primary)"
@@ -8568,7 +8600,7 @@ export function App() {
                   {trash.map((p) => (
                     <div
                       key={p.id}
-                      className='flex items-center gap-2 px-2.5 py-1 rounded-[4px] group transition-colors'
+                      className='flex items-center gap-2 px-2.5 py-1 rounded-[10px] group transition-colors'
                       onMouseEnter={(e) =>
                         (e.currentTarget.style.background = "var(--bg-hover)")
                       }
@@ -8588,7 +8620,7 @@ export function App() {
                       <button
                         onClick={() => void handleRestore(p.id)}
                         className='text-[11px] font-medium opacity-0 group-hover:opacity-100 transition-opacity'
-                        style={{ color: "var(--accent-color)" }}
+                        style={{ color: "var(--accent-text)" }}
                       >
                         {T[lang].restore}
                       </button>
@@ -8617,7 +8649,7 @@ export function App() {
             <div className='flex items-center gap-2'>
               <button
                 onClick={() => setSidebarOpen((v) => !v)}
-                className='p-1.5 rounded-[4px] transition-colors'
+                className='p-1.5 rounded-[10px] transition-colors'
                 style={{ color: "var(--text-muted)" }}
                 onMouseEnter={(e) =>
                   (e.currentTarget.style.background = "var(--bg-hover)")
@@ -8655,7 +8687,7 @@ export function App() {
               {/* Diagnostic: time from login submit to workspace fully loaded */}
               {loginLoadMs != null && (
                 <span
-                  className='flex items-center gap-1 text-[11px] mr-1 px-1.5 py-0.5 rounded-[4px]'
+                  className='flex items-center gap-1 text-[11px] mr-1 px-1.5 py-0.5 rounded-[10px]'
                   style={{ color: "var(--text-muted)" }}
                   title='Time from pressing sign-in to the workspace finishing its initial load'
                 >
@@ -8695,7 +8727,7 @@ export function App() {
                     return (
                       <button
                         onClick={() => void toggleStar(activePage.id, !starred)}
-                        className='flex items-center p-1.5 rounded-[4px] transition-colors'
+                        className='flex items-center p-1.5 rounded-[10px] transition-colors'
                         style={{ color: "var(--text-muted)" }}
                         onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
                         onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -8711,7 +8743,7 @@ export function App() {
                   {/* History */}
                   <button
                     onClick={() => setShowRevisions((v) => !v)}
-                    className='flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] text-[12px] transition-colors'
+                    className='flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-[12px] transition-colors'
                     style={{
                       background: showRevisions
                         ? "var(--bg-active)"
@@ -8737,14 +8769,14 @@ export function App() {
                   <div className='relative'>
                     <button
                       onClick={() => setShowPublish((v) => !v)}
-                      className='flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] text-[12px] font-medium text-white transition-colors'
+                      className='flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-[12px] font-medium text-[var(--on-accent)] transition-colors'
                       style={{
                         background: activePage.isPublished
                           ? "var(--bg-active)"
                           : "var(--accent-color)",
                         color: activePage.isPublished
-                          ? "var(--accent-color)"
-                          : "#fff",
+                          ? "var(--accent-text)"
+                          : "var(--on-accent)",
                         border: activePage.isPublished
                           ? "1px solid var(--accent-color)"
                           : "1px solid transparent",
@@ -8759,7 +8791,7 @@ export function App() {
                     </button>
                     {showPublish && (
                       <div
-                        className='absolute right-0 top-full mt-2 w-[300px] rounded-xl border shadow-xl p-4 z-30'
+                        className='absolute right-0 top-full mt-2 w-[300px] rounded-2xl border shadow-xl p-4 z-30'
                         style={{
                           background: "var(--bg-primary)",
                           borderColor: "var(--border-color)",
@@ -8789,7 +8821,7 @@ export function App() {
                             </p>
                             {/* URL row with inline copy icon */}
                             <div
-                              className='flex items-center gap-1.5 px-3 py-2 rounded-[6px] text-[12px]'
+                              className='flex items-center gap-1.5 px-3 py-2 rounded-[12px] text-[12px]'
                               style={{
                                 background: "var(--bg-hover)",
                                 color: "var(--text-primary)",
@@ -8802,10 +8834,10 @@ export function App() {
                               <button
                                 title={T[lang].copyLink}
                                 onClick={() => void copyToClipboard(publicLink)}
-                                className='shrink-0 p-1 rounded-[4px] transition-colors flex items-center gap-1'
+                                className='shrink-0 p-1 rounded-[10px] transition-colors flex items-center gap-1'
                                 style={{
                                   color: copied
-                                    ? "var(--accent-color)"
+                                    ? "var(--accent-text)"
                                     : "var(--text-muted)",
                                 }}
                                 onMouseEnter={(e) =>
@@ -8835,7 +8867,7 @@ export function App() {
                                 onClick={() =>
                                   window.open(publicLink, "_blank")
                                 }
-                                className='flex-1 flex items-center justify-center gap-1.5 rounded-[6px] border py-2 text-[12px] font-medium transition-colors'
+                                className='flex-1 flex items-center justify-center gap-1.5 rounded-[12px] border py-2 text-[12px] font-medium transition-colors'
                                 style={{
                                   borderColor: "var(--border-color)",
                                   color: "var(--text-primary)",
@@ -8854,7 +8886,7 @@ export function App() {
                               </button>
                               <button
                                 onClick={() => void handleUnpublish()}
-                                className='flex-1 rounded-[6px] border py-2 text-[12px] font-medium transition-colors'
+                                className='flex-1 rounded-[12px] border py-2 text-[12px] font-medium transition-colors'
                                 style={{
                                   borderColor: "rgba(200,48,48,0.3)",
                                   color: "#c03030",
@@ -8882,7 +8914,7 @@ export function App() {
                             </p>
                             <button
                               onClick={() => void handlePublish()}
-                              className='w-full rounded-[6px] py-2.5 text-sm font-medium text-white transition-colors'
+                              className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] transition-colors'
                               style={{ background: "var(--accent-color)" }}
                             >
                               {T[lang].publishPage}
@@ -8898,8 +8930,11 @@ export function App() {
           </div>
 
           {/* Content */}
-          <div className='flex flex-1 overflow-hidden'>
-            <div className='flex-1 overflow-y-auto' data-scroll-host='main'>
+          <div className='relative flex flex-1 overflow-hidden'>
+            {weather && (
+              <WeatherLayer kind={weatherNow} dark={isDark} calm={!!activePage} />
+            )}
+            <div className='relative flex-1 overflow-y-auto' data-scroll-host='main'>
               {/* ─── CoMa — Configuration Manager (admin only) ─── */}
               {showComa && isAdmin && (
                 <ConfigurationManager csrf={csrf} lang={lang} isDark={isDark} />
@@ -9002,7 +9037,7 @@ export function App() {
                       return (
                         <button
                           onClick={() => void toggleStar(activePage.id, !starred)}
-                          className='p-1 -ml-1 rounded-[4px] shrink-0 transition-colors hover:bg-[var(--bg-hover)]'
+                          className='p-1 -ml-1 rounded-[10px] shrink-0 transition-colors hover:bg-[var(--bg-hover)]'
                           style={{ color: starred ? "#e6a700" : "var(--text-muted)" }}
                           title={starred ? T[lang].unstar : T[lang].star}
                           aria-label={starred ? T[lang].unstar : T[lang].star}
@@ -9126,7 +9161,7 @@ export function App() {
               setShowComa(false);
             }}
             className='md:hidden fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform'
-            style={{ background: "var(--accent-color)", color: "#fff" }}
+            style={{ background: "var(--accent-color)", color: "var(--on-accent)" }}
             aria-label='Back to home'
           >
             <svg
@@ -9158,6 +9193,8 @@ export function App() {
           speed={animalSpeed}
           sparkle={typingSparkle}
           combo={typingCombo}
+          weather={weather}
+          onWeather={setWeather}
           onAnimals={setAnimals}
           onQuantity={setQuantity}
           onSpeed={setAnimalSpeed}

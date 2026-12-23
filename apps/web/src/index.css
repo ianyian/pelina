@@ -9,21 +9,24 @@
 :root {
   /* Light (default) */
   --bg-primary:    #ffffff;
-  --bg-secondary:  #fbfbfa;
-  --bg-hover:      #f1f0ee;
-  --bg-active:     #e9e9e7;
-  --text-primary:  #37352f;
-  --text-muted:    #9b9a97;
-  --border-color:  #e9e9e7;
-  --accent-color:  #2383e2;
-  --accent-hover:  #1a6fc4;
+  --bg-secondary:  #f6f5f3;
+  --bg-hover:      #efedea;
+  --bg-active:     #e7e4e0;
+  --text-primary:  #1d1b19;
+  --text-muted:    #6b6762;
+  --border-color:  #e7e4e0;
+  --accent-color:  #e8630a;
+  --accent-rgb:    232, 99, 10;
+  --accent-text:   #b54a00;
+  --on-accent:     #231004;
+  --accent-hover:  #d45605;
   --font-size-base: 16px;
   --title-size:    40px;
   --font-family:   ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --input-bg:      #ffffff;
   --code-bg:       rgba(135,131,120,0.15);
-  --pre-bg:        #f7f6f3;
-  --blockquote-border: #e9e9e7;
+  --pre-bg:        #f6f5f3;
+  --blockquote-border: #e7e4e0;
   --tag-opacity:   1;
   /* Heatmap "no activity" cell: barely-there tint, ~95% transparent, a hair
      off the card background so an empty grid still reads as a heatmap. */
@@ -34,68 +37,29 @@
 }
 
 [data-theme="dark"] {
-  --bg-primary:    #191919;
-  --bg-secondary:  #202020;
-  --bg-hover:      #2f2f2f;
-  --bg-active:     #3a3a3a;
-  --text-primary:  #e6e6e5;
-  --text-muted:    #787774;
-  --border-color:  #373737;
-  --accent-color:  #529cca;
-  --accent-hover:  #6ab0d8;
-  --input-bg:      #252525;
+  --bg-primary:    #161616;
+  --bg-secondary:  #222120;
+  --bg-hover:      #2c2a28;
+  --bg-active:     #34312f;
+  --text-primary:  #f1efec;
+  --text-muted:    #a5a09a;
+  --border-color:  #34312f;
+  --accent-color:  #ff7a1a;
+  --accent-rgb:    255, 122, 26;
+  --accent-text:   #ff9a52;
+  --on-accent:     #231004;
+  color-scheme: dark;
+  --accent-hover:  #ff8f3d;
+  --input-bg:      #222120;
   --code-bg:       rgba(255,255,255,0.1);
-  --pre-bg:        #252525;
-  --blockquote-border: #373737;
+  --pre-bg:        #222120;
+  --blockquote-border: #34312f;
   /* Subtle light lift on the near-black surface (dark is easy to make cells
      invisible, so nudge it up a touch). */
   --heatmap-empty: rgba(255,255,255,0.05);
   --tx-line: #39d353; --tx-fill: rgba(57,211,83,0.22); --tx-grid: rgba(57,211,83,0.14);
   /* On the near-black surface, ink shows as a pale muji cloud. */
   --ink-rgb: 235, 230, 220;
-}
-
-[data-theme="muji"] {
-  --bg-primary:    #f5f0e8;
-  --bg-secondary:  #ede8df;
-  --bg-hover:      #e5dfd4;
-  --bg-active:     #dbd4c8;
-  --text-primary:  #3d3530;
-  --text-muted:    #9a8f85;
-  --border-color:  #d9d3c8;
-  --accent-color:  #8b6914;
-  --accent-hover:  #6d5010;
-  --input-bg:      #f5f0e8;
-  --code-bg:       rgba(60,40,20,0.1);
-  --pre-bg:        #ede8df;
-  --blockquote-border: #d9d3c8;
-  --font-family:   "Georgia", "Times New Roman", serif;
-  /* Warm earth tint to match muji's cream palette. */
-  --heatmap-empty: rgba(61,53,48,0.07);
-  --tx-line: #3f9142; --tx-fill: rgba(63,145,66,0.20); --tx-grid: rgba(63,145,66,0.14);
-  /* Warm brown ink on the cream muji surface. */
-  --ink-rgb: 70, 45, 20;
-}
-
-[data-theme="vscode"] {
-  --bg-primary:    #1e1e1e;
-  --bg-secondary:  #252526;
-  --bg-hover:      #2a2d2e;
-  --bg-active:     #37373d;
-  --text-primary:  #d4d4d4;
-  --text-muted:    #858585;
-  --border-color:  #3e3e42;
-  --accent-color:  #4fc1ff;
-  --accent-hover:  #7ed4ff;
-  --input-bg:      #1e1e1e;
-  --code-bg:       rgba(255,255,255,0.07);
-  --pre-bg:        #1a1a1a;
-  --blockquote-border: #3e3e42;
-  --font-family:   "Consolas", "Courier New", monospace;
-  --heatmap-empty: rgba(255,255,255,0.045);
-  --tx-line: #4ec94e; --tx-fill: rgba(78,201,78,0.20); --tx-grid: rgba(78,201,78,0.14);
-  /* Pale cloud on the dark editor surface. */
-  --ink-rgb: 220, 224, 230;
 }
 
 /* Font sizes */
@@ -212,7 +176,7 @@ body {
   border: none; border-top: 1px solid var(--border-color); margin: 12px 0;
 }
 .notion-editor .ProseMirror a {
-  color: var(--accent-color); text-decoration: underline; text-underline-offset: 2px;
+  color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px;
 }
 
 /* Image node in editor */
@@ -375,7 +339,7 @@ body {
 }
 /* Whole-block selection tint (after grabbing a block) */
 .notion-editor .ProseMirror .ProseMirror-selectednode {
-  background: rgba(35, 131, 226, 0.08);
+  background: rgba(var(--accent-rgb), 0.08);
   border-radius: 4px;
 }
 
@@ -437,7 +401,7 @@ body {
   text-overflow: ellipsis;
 }
 .notion-page-ref.ProseMirror-selectednode {
-  background: rgba(35, 131, 226, 0.15);
+  background: rgba(var(--accent-rgb), 0.15);
 }
 
 /* ============================================================

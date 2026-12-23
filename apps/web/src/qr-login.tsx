@@ -187,7 +187,7 @@ export function QrPanel<S>({
               <button
                 type='button'
                 onClick={() => void start()}
-                className='rounded-[6px] px-4 py-2 text-sm font-medium text-white'
+                className='rounded-[12px] px-4 py-2 text-sm font-medium text-[var(--on-accent)]'
                 style={{ background: "var(--accent-color)" }}
               >
                 {T[lang].qrNew}
