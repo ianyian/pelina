@@ -60,6 +60,23 @@ describe('GET /public/:shareToken', () => {
     assert.equal(res.statusCode, 404);
   });
 
+  it('returns 404 for a published page that is in the trash', async () => {
+    mockState.pagePublishTokenResult = { ...FIXTURES.publishedPage, deletedAt: new Date() };
+    const res = await app.inject({ method: 'GET', url: `/public/${SHARE_TOKEN}` });
+    assert.equal(res.statusCode, 404);
+  });
+
+  it('never prints a heading level that is not 1 to 6', async () => {
+    mockState.pagePublishTokenResult = {
+      ...FIXTURES.publishedPage,
+      content: { type: 'doc', content: [{ type: 'heading', attrs: { level: '1><img src=x onerror=alert(1)>' }, content: [{ type: 'text', text: 'Hi' }] }] },
+    };
+    const res = await app.inject({ method: 'GET', url: `/public/${SHARE_TOKEN}` });
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body, /<h1>Hi<\/h1>/);
+    assert.doesNotMatch(res.body, /onerror/);
+  });
+
   it('does not leak internal fields (workspaceId, creatorId) in the HTML', async () => {
     mockState.pagePublishTokenResult = { ...FIXTURES.publishedPage };
     const res = await app.inject({

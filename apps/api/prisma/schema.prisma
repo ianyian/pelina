@@ -43,6 +43,8 @@ model User {
   id              String            @id @default(uuid()) @db.Uuid
   email           String            @unique
   passwordHash    String
+  /// Google's own number for this person. It stays the same when their address changes.
+  googleSub       String?           @unique
   displayName     String?
   language        String            @default("en")
   // Global app role. DB default 2 ("user"); existing rows backfilled to 1 ("admin").

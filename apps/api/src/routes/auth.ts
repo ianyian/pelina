@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { Prisma } from "@prisma/client";
 import { getEnv } from "../config/env.js";
 import { prisma } from "../lib/prisma.js";
 import { isPrismaErrorCode } from "../lib/prisma-errors.js";
@@ -13,6 +12,8 @@ import {
   setSessionCookie,
 } from "../auth/session.js";
 import { requireAuth } from "../auth/require-auth.js";
+import { createUserWithWorkspace } from "../domain/new-user.js";
+import { hashSessionToken } from "../auth/token.js";
 
 const registerBodySchema = {
   type: "object",
@@ -62,40 +63,11 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       );
 
       try {
-        const user = await prisma.$transaction(
-          async (tx: Prisma.TransactionClient) => {
-            const createdUser = await tx.user.create({
-              data: {
-                email: normalizedEmail,
-                passwordHash,
-                displayName: payload.displayName?.trim(),
-              },
-              select: {
-                id: true,
-                email: true,
-                displayName: true,
-              },
-            });
-
-            // Auto-create a default workspace so user lands straight in the app
-            const workspace = await tx.workspace.create({
-              data: {
-                name: "My Workspace",
-                slug: `my-workspace-${createdUser.id.slice(0, 8)}`,
-                ownerId: createdUser.id,
-              },
-            });
-            await tx.workspaceMember.create({
-              data: {
-                workspaceId: workspace.id,
-                userId: createdUser.id,
-                role: "WorkspaceOwner",
-              },
-            });
-
-            return createdUser;
-          },
-        );
+        const user = await createUserWithWorkspace({
+          email: normalizedEmail,
+          passwordHash,
+          displayName: payload.displayName?.trim(),
+        });
 
         const session = await createSessionForUser({
           userId: user.id,
@@ -380,7 +352,13 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
       await prisma.passwordResetToken.create({
-        data: { id: crypto.randomUUID(), userId: dbUser.id, token, expiresAt },
+        data: {
+          id: crypto.randomUUID(),
+          userId: dbUser.id,
+          // Only the hash is kept, so reading the table does not give a usable link.
+          token: hashSessionToken(token),
+          expiresAt,
+        },
       });
 
       // Use the configured web app URL (set APP_URL in production).
@@ -426,7 +404,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       };
 
       const resetToken = await prisma.passwordResetToken.findUnique({
-        where: { token },
+        where: { token: hashSessionToken(token) },
       });
 
       if (

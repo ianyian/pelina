@@ -47,6 +47,7 @@ export async function registerAttachmentRoutes(app: FastifyInstance) {
   app.post(
     '/pages/:id/attachments',
     {
+      bodyLimit: 40 * 1024 * 1024, // a 25 MB file is ~34 MB as base64
       schema: {
         params: {
           type: 'object',

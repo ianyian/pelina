@@ -23,6 +23,9 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().default("noreply@ymca.local"),
+  // From console.cloud.google.com. Without them "Continue with Google" is not shown.
+  GOOGLE_WEB_CLIENT_ID: z.string().optional(),
+  GOOGLE_IOS_CLIENT_ID: z.string().optional(),
   APP_URL: z.string().default("http://localhost:5173"),
   // Comma-separated allowlist of browser origins permitted for CORS. When unset,
   // the server reflects the request origin (convenient for local/LAN dev).

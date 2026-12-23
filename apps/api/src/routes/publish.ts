@@ -16,6 +16,10 @@ export async function registerPublishRoutes(app: FastifyInstance) {
           properties: { id: { type: 'string', format: 'uuid' } },
           required: ['id'],
         },
+        body: {
+          type: ['object', 'null'],
+          properties: { publishTheme: { type: 'string', maxLength: 32 } },
+        },
       },
     },
     async (request, reply) => {

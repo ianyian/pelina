@@ -97,11 +97,35 @@ export async function pruneOldActivity(): Promise<void> {
   }
 }
 
+/** Signed-out and expired sessions, and used or expired password links. */
+export async function pruneDeadSessions(): Promise<void> {
+  // A week of margin keeps "last seen" in the admin list useful for a while.
+  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  try {
+    await prisma.session.deleteMany({
+      where: {
+        OR: [
+          { expiresAt: { lt: cutoff } },
+          { invalidatedAt: { lt: cutoff } },
+        ],
+      },
+    });
+    await prisma.passwordResetToken.deleteMany({
+      where: { expiresAt: { lt: cutoff } },
+    });
+  } catch (err) {
+    console.error("[session-retention] prune failed", err);
+  }
+}
+
 export function startActivityRetention(): void {
   if (retentionTimer) return;
-  void pruneOldActivity(); // run once shortly after boot
+  // Run once shortly after boot.
+  void pruneOldActivity();
+  void pruneDeadSessions();
   retentionTimer = setInterval(() => {
     void pruneOldActivity();
+    void pruneDeadSessions();
   }, RETENTION_INTERVAL_MS);
   retentionTimer.unref?.();
 }

@@ -17,7 +17,9 @@ function jsonToHtml(node: Record<string, unknown>): string {
       return html ? `<p>${html}</p>` : '<p><br></p>';
     }
     case 'heading': {
-      const level = (node.attrs as Record<string, unknown>)?.level ?? 1;
+      // The content is whatever the client saved, so never print it as is.
+      const wanted = Number((node.attrs as Record<string, unknown>)?.level);
+      const level = [1, 2, 3, 4, 5, 6].includes(wanted) ? wanted : 1;
       return `<h${level}>${inner()}</h${level}>`;
     }
     case 'bulletList': return `<ul>${inner()}</ul>`;
@@ -507,12 +509,14 @@ export async function registerPublicPageRoutes(app: FastifyInstance) {
           publishedAt: true,
           publishTheme: true,
           isPublished: true,
+          deletedAt: true,
           createdAt: true,
           updatedAt: true,
         },
       });
 
-      if (!page || !page.isPublished) {
+      // A page in the trash is not public, even when it was published before.
+      if (!page || !page.isPublished || page.deletedAt) {
         return reply
           .status(404)
           .header('content-type', 'text/html; charset=utf-8')

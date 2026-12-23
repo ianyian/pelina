@@ -12,6 +12,7 @@ import {
   stopActivityRetention,
 } from "./lib/activity-buffer.js";
 import { registerAuthRoutes } from "./routes/auth.js";
+import { registerGoogleLoginRoutes } from "./routes/google-login.js";
 import { registerQrLoginRoutes } from "./routes/qr-login.js";
 import { resolveAuthFromRequest } from "./auth/session.js";
 import { registerWorkspaceRoutes } from "./routes/workspaces.js";
@@ -43,7 +44,8 @@ export function createServer() {
       level: process.env.NODE_ENV === "production" ? "info" : "debug",
     },
     genReqId: () => randomUUID(),
-    bodyLimit: 40 * 1024 * 1024, // 40 MB — a 25 MB attachment is ~34 MB as base64
+    // Pages can hold pasted pictures. Uploads set their own, larger limit.
+    bodyLimit: 10 * 1024 * 1024,
   });
 
   // CORS: if CORS_ORIGINS is set, restrict to that allowlist; otherwise reflect
@@ -70,8 +72,10 @@ export function createServer() {
     "/auth/register",
     "/auth/forgot-password",
     "/auth/reset-password",
+    "/auth/change-password",
     "/auth/qr",
     "/auth/qr/scan",
+    "/auth/google",
   ]);
   const isSensitive = (url: string) =>
     SENSITIVE_AUTH_PATHS.has(url.split("?")[0] ?? url);
@@ -143,6 +147,7 @@ export function createServer() {
     if (
       request.url === "/auth/register" ||
       request.url === "/auth/login" ||
+      request.url === "/auth/google" ||
       // The browser that waits is not signed in; an old cookie must not block it.
       request.url === "/auth/qr" ||
       request.url === "/auth/qr/claim"
@@ -167,6 +172,7 @@ export function createServer() {
   });
 
   app.register(registerAuthRoutes);
+  app.register(registerGoogleLoginRoutes);
   app.register(registerQrLoginRoutes);
   app.register(registerWorkspaceRoutes);
   app.register(registerPageRoutes);

@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../auth/require-auth.js";
 import { resolvePageAccess } from "../lib/page-access.js";
 import { canEdit, canView } from "../domain/permissions.js";
+import { extractPlainText } from "../domain/page-text.js";
 import { getNextVersion, pruneRevisions } from "../domain/versioning.js";
 import type { Prisma } from "@prisma/client";
 
@@ -115,7 +116,11 @@ export async function registerRevisionRoutes(app: FastifyInstance) {
         async (tx: Prisma.TransactionClient) => {
           const updated = await tx.page.update({
             where: { id },
-            data: { content: snapshot, version: nextVersion },
+            data: {
+              content: snapshot,
+              contentText: extractPlainText(snapshot),
+              version: nextVersion,
+            },
           });
           await tx.pageRevision.create({
             data: {
