@@ -19,7 +19,7 @@ function stamp(d: Date): string {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
 }
 
-const micIcon = (
+export const MicIcon = () => (
   <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden>
     <rect x='9' y='3' width='6' height='11' rx='3' />
     <path d='M5 11a7 7 0 0 0 14 0M12 18v3' />
@@ -33,11 +33,19 @@ export function VoiceButton({
   lang,
   save,
   onProblem,
+  now,
+  onStarted,
+  onCancel,
 }: {
   lang: Lang;
   /** Stores the file and puts its line into the page. */
   save: (file: File) => Promise<void>;
   onProblem: (text: string) => void;
+  /** Record without another click. */
+  now: boolean;
+  onStarted: () => void;
+  /** `started` is true when this page was opened to record at once. */
+  onCancel: (started: boolean) => void;
 }) {
   const t = T[lang];
   const [state, setState] = useState<State>("idle");
@@ -46,6 +54,7 @@ export function VoiceButton({
   const waiting = useRef<File | null>(null);
   const keep = useRef(true);
   const gone = useRef(false);
+  const byItself = useRef(false);
 
   async function send(file: File) {
     waiting.current = file;
@@ -66,13 +75,17 @@ export function VoiceButton({
       "MediaRecorder" in window
         ? RECORD_AS.find((m) => MediaRecorder.isTypeSupported(m))
         : undefined;
-    if (!mimeType || !navigator.mediaDevices) return onProblem(t.voiceOldBrowser);
+    if (!mimeType || !navigator.mediaDevices) {
+      byItself.current = false;
+      return onProblem(t.voiceOldBrowser);
+    }
     setState("asking");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
       setState("idle");
+      byItself.current = false;
       const denied = e instanceof DOMException && e.name === "NotAllowedError";
       return onProblem(denied ? t.voiceNoMic : t.voiceFail);
     }
@@ -89,7 +102,11 @@ export function VoiceButton({
       recorder.current = null;
       if (keep.current && parts.length > 0) {
         void send(new File(parts, name, { type: "audio/mp4" }));
-      } else setState("idle");
+      } else {
+        setState("idle");
+        if (!keep.current) onCancel(byItself.current);
+      }
+      byItself.current = false;
     };
     keep.current = true;
     recorder.current = now;
@@ -130,6 +147,13 @@ export function VoiceButton({
     };
   }, []);
 
+  useEffect(() => {
+    if (!now || byItself.current) return;
+    byItself.current = true;
+    onStarted();
+    void start();
+  }, [now]);
+
   if (state === "recording") {
     return (
       <div className='voice-bar' role='group' aria-label={t.voiceRecording}>
@@ -159,7 +183,7 @@ export function VoiceButton({
   }
   return (
     <button className='voice-main' disabled={state !== "idle"} onClick={() => void start()}>
-      {micIcon}
+      <MicIcon />
       {state === "sending" ? t.saving2 : t.voiceRecord}
     </button>
   );

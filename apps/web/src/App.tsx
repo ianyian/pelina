@@ -38,7 +38,7 @@ import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
 import { WeatherLayer, weatherOf } from "./weather";
 import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
-import { CLIP, VoiceButton, VoiceLines, voiceFilesKey, type VoiceFile } from "./voice";
+import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceFilesKey, type VoiceFile } from "./voice";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -2891,6 +2891,7 @@ function DocumentHub({
   isLoading,
   onSelectPage,
   onNewPage,
+  onRecord,
   onOpenTodo,
   onDeletePage,
   onToggleStar,
@@ -2905,6 +2906,7 @@ function DocumentHub({
   isLoading: boolean;
   onSelectPage: (id: string) => void;
   onNewPage: () => void;
+  onRecord: () => void;
   onOpenTodo: () => void;
   onDeletePage: (id: string) => void;
   onToggleStar: (id: string, starred: boolean) => void;
@@ -2980,6 +2982,9 @@ function DocumentHub({
             }
           >
             <Ico.Plus /> {t.newPage}
+          </button>
+          <button className='voice-round' onClick={onRecord} title={t.voiceRecord} aria-label={t.voiceRecord}>
+            <MicIcon />
           </button>
         </div>
       </div>
@@ -6572,6 +6577,10 @@ export function App() {
   const [publicLink, setPublicLink] = useState("");
   // Goes up with each recording, so the list of files is read again.
   const [voiceCount, setVoiceCount] = useState(0);
+  // The page made by the round button, which records as soon as it opens.
+  const [recordOn, setRecordOn] = useState<string | null>(null);
+  // Titles nobody typed. A click selects them, so typing replaces them.
+  const autoTitlesRef = useRef(new Map<string, string>());
   const [toast, setToast] = useState("");
   const [copied, setCopied] = useState(false);
   const [versionLogEntries, setVersionLogEntries] = useState<VersionLogEntry[]>([]);
@@ -7820,10 +7829,24 @@ export function App() {
 
   selectPageFnRef.current = (id: string) => void handleSelectPage(id);
 
-  async function handleNewPage(parentId?: string) {
+  // A page without a title of its own is named after the moment it was made,
+  // such as "12月24日 14:05:32". Two of the same second get a number.
+  function dateTitle(start = ""): string {
+    const now = new Date();
+    const day = now.toLocaleDateString(lang, { month: "short", day: "numeric" });
+    const name = `${start}${day} ${now.toLocaleTimeString("en-GB")}`;
+    const taken = new Set(flattenTree(tree).map((n) => n.title));
+    let title = name;
+    for (let i = 2; taken.has(title); i++) title = `${name} (${i})`;
+    return title;
+  }
+
+  // With `record`, the new page starts recording at once.
+  async function handleNewPage(parentId?: string, record = false) {
     if (!activeWs) return;
     try {
-      const body: Record<string, unknown> = { title: "Untitled" };
+      const title = dateTitle(record ? `${T[lang].voiceNote} ` : "");
+      const body: Record<string, unknown> = { title };
       if (parentId) body.parentPageId = parentId;
       const r = await api<{ page: PageDetail }>(
         `/workspaces/${activeWs.id}/pages`,
@@ -7833,6 +7856,8 @@ export function App() {
         },
         csrf,
       );
+      autoTitlesRef.current.set(r.page.id, title);
+      setRecordOn(record ? r.page.id : null);
       await loadTree();
       await handleSelectPage(r.page.id);
     } catch (e) {
@@ -9009,6 +9034,7 @@ export function App() {
                   isLoading={initialLoad}
                   onSelectPage={(id) => void handleSelectPage(id)}
                   onNewPage={() => void handleNewPage()}
+                  onRecord={() => void handleNewPage(undefined, true)}
                   onOpenTodo={() => {
                     setShowTodo(true);
                     setShowComa(false);
@@ -9040,6 +9066,12 @@ export function App() {
                   <textarea
                     ref={titleAreaRef}
                     value={pageTitle}
+                    onFocus={(e) => {
+                      if (autoTitlesRef.current.get(activePage.id) !== pageTitle) return;
+                      const el = e.currentTarget;
+                      // After the click has placed the cursor.
+                      setTimeout(() => el.select(), 0);
+                    }}
                     onChange={(e) => {
                       setPageTitle(e.target.value);
                       setActivePage((prev) =>
@@ -9129,6 +9161,15 @@ export function App() {
                       lang={lang}
                       save={(file) => saveVoice(activePage.id, file)}
                       onProblem={setToast}
+                      now={recordOn === activePage.id}
+                      onStarted={() => setRecordOn(null)}
+                      onCancel={(started) => {
+                        // Made only for this recording, so it goes to the trash with it.
+                        // Not when something has been written on it meanwhile.
+                        const untouched =
+                          editor?.isEmpty && autoTitlesRef.current.get(activePage.id) === pageTitle;
+                        if (started && untouched) void handleDeletePage(activePage.id);
+                      }}
                     />
                   </div>
 

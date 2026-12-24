@@ -237,6 +237,11 @@ body {
 }
 .voice-main:hover { background: var(--accent-hover); }
 .voice-main:disabled { opacity: 0.6; }
+.voice-round {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: 50%; background: var(--accent-color); color: #231004;
+}
+.voice-round:hover { background: var(--accent-hover); }
 .voice-bar { display: flex; align-items: center; gap: 12px; color: var(--text-primary); }
 .voice-dot { width: 11px; height: 11px; border-radius: 50%; background: #d93025; animation: voice-blink 1.2s infinite; }
 @keyframes voice-blink { 50% { opacity: 0.25; } }
