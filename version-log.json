@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-24-0-0-0-10",
+    "title": "0.0.0.10: video notes, to-do pages and seasons",
+    "summary": "Film or choose a video for a page, keep long to-do lists tidy and pick the season you like.",
+    "bullets": [
+      "Videos are made small first and can be up to two minutes long.",
+      "A round button beside the title leads home.",
+      "To-do shows ten tasks at a time. Finished tasks are hidden, not deleted: Show all brings them back.",
+      "Snow falls as real snowflakes, and you can choose the season in the fun settings."
+    ],
+    "publishedAt": "2026-12-24T06:40:00.000Z"
+  },
+  {
     "id": "2026-12-22-pelina",
     "title": "New name: Pelina",
     "summary": "The app is now called Pelina, with safer saving, tighter privacy and a page list in the sidebar.",
