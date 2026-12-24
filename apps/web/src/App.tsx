@@ -38,6 +38,7 @@ import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
 import { WeatherLayer, weatherOf } from "./weather";
 import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
+import { CLIP, VoiceButton, VoiceLines, voiceFilesKey, type VoiceFile } from "./voice";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -807,7 +808,7 @@ const Ico = {
 
 const MAX_INLINE_IMAGE_BYTES = 25 * 1024 * 1024; // 25 MB (stored in the DB)
 
-async function uploadImageFile(
+async function uploadFileTo(
   file: File,
   pageId: string,
   csrf: string,
@@ -1797,6 +1798,8 @@ const ALLOWED_TYPES = [
   "image/jpeg",
   "image/gif",
   "image/webp",
+  "audio/mp4",
+  "audio/mpeg",
 ];
 
 function formatBytes(bytes: number): string {
@@ -1810,7 +1813,15 @@ function formatDuration(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
 }
 
-function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
+function AttachmentSection({
+  pageId,
+  csrf,
+  onFiles,
+}: {
+  pageId: string;
+  csrf: string;
+  onFiles: (files: VoiceFile[]) => void;
+}) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -1825,10 +1836,12 @@ function AttachmentSection({ pageId, csrf }: { pageId: string; csrf: string }) {
         csrf,
       );
       setAttachments(r.attachments);
+      onFiles(r.attachments.filter((a) => a.mimetype.startsWith("audio/")));
     } catch {
       setAttachments([]);
+      onFiles([]);
     }
-  }, [pageId, csrf]);
+  }, [pageId, csrf, onFiles]);
 
   useEffect(() => {
     void loadAttachments();
@@ -6557,6 +6570,8 @@ export function App() {
   const [showVersionLog, setShowVersionLog] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
   const [publicLink, setPublicLink] = useState("");
+  // Goes up with each recording, so the list of files is read again.
+  const [voiceCount, setVoiceCount] = useState(0);
   const [toast, setToast] = useState("");
   const [copied, setCopied] = useState(false);
   const [versionLogEntries, setVersionLogEntries] = useState<VersionLogEntry[]>([]);
@@ -7620,7 +7635,7 @@ export function App() {
       const currentCsrf = csrfRef.current;
       if (!page || !currentCsrf) return;
       try {
-        const url = await uploadImageFile(file, page.id, currentCsrf);
+        const url = await uploadFileTo(file, page.id, currentCsrf);
         const node = view.state.schema.nodes["image"];
         if (node) {
           view.dispatch(view.state.tr.replaceSelectionWith(node.create({ src: url })));
@@ -7645,6 +7660,7 @@ export function App() {
       PageRef,
       PageRefSuggestion,
       SlashCommand,
+      VoiceLines.configure({ api: API }),
       UniqueID.configure({
         types: [
           "paragraph",
@@ -7698,6 +7714,46 @@ export function App() {
   });
 
   editorRef.current = editor;
+
+  const showVoiceFiles = useCallback((files: VoiceFile[]) => {
+    const view = editorRef.current?.view;
+    view?.dispatch(view.state.tr.setMeta(voiceFilesKey, files));
+  }, []);
+
+  // Stores a recording and adds its line to the page it was made on, even when
+  // another page has been opened since.
+  async function saveVoice(pageId: string, file: File) {
+    await uploadFileTo(file, pageId, csrf);
+    const line = { type: "paragraph", content: [{ type: "text", text: CLIP + file.name }] };
+    const open = editorRef.current;
+    if (open && activePageRef.current?.id === pageId) {
+      const { doc } = open.state;
+      const last = doc.lastChild;
+      // An empty last line stays below the recording, to write on.
+      const empty = last?.type.name === "paragraph" && last.content.size === 0;
+      open.commands.insertContentAt(
+        doc.content.size - (empty ? last.nodeSize : 0),
+        empty ? line : [line, { type: "paragraph" }],
+      );
+      setVoiceCount((n) => n + 1);
+      return;
+    }
+    await flushPageSaves();
+    const { page } = await api<{ page: PageDetail }>(`/pages/${pageId}`, {}, csrf);
+    const old = (page.content as { content?: unknown[] } | null)?.content ?? [];
+    const saved = await api<{ page: { version: number } }>(
+      `/pages/${pageId}/content`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          content: { type: "doc", content: [...old, line] },
+          expectedVersion: page.version,
+        }),
+      },
+      csrf,
+    );
+    pageVersionsRef.current.set(pageId, saved.page.version);
+  }
 
   // ── Page actions ──
 
@@ -9067,6 +9123,15 @@ export function App() {
                     style={{ borderColor: "var(--border-color)" }}
                   />
 
+                  <div className='mb-4'>
+                    <VoiceButton
+                      key={activePage.id}
+                      lang={lang}
+                      save={(file) => saveVoice(activePage.id, file)}
+                      onProblem={setToast}
+                    />
+                  </div>
+
                   {/* Block gutter: + to insert, ⋮⋮ to drag-reorder */}
                   {editor && (
                     <DragHandle
@@ -9109,7 +9174,12 @@ export function App() {
                   </div>
 
                   {/* Attachments */}
-                  <AttachmentSection pageId={activePage.id} csrf={csrf} />
+                  <AttachmentSection
+                    key={`${activePage.id} ${voiceCount}`}
+                    pageId={activePage.id}
+                    csrf={csrf}
+                    onFiles={showVoiceFiles}
+                  />
                 </div>
               )}
             </div>

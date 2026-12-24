@@ -1,0 +1,246 @@
+import { useEffect, useRef, useState } from "react";
+import { Extension } from "@tiptap/react";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { T, type Lang } from "./i18n";
+
+/** A line that stands for a file, as the phone app writes it. */
+export const CLIP = "📎 ";
+/** The phone cannot play the webm that some browsers record, so only this will do. */
+const RECORD_AS = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"];
+/** An hour stays under the 25 MB limit for one file. */
+const LONGEST = 3600;
+
+const time = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function stamp(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+}
+
+const micIcon = (
+  <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden>
+    <rect x='9' y='3' width='6' height='11' rx='3' />
+    <path d='M5 11a7 7 0 0 0 14 0M12 18v3' />
+  </svg>
+);
+
+type State = "idle" | "asking" | "recording" | "sending" | "failed";
+
+/** Records into the page it was opened on. Leaving that page ends the recording and keeps it. */
+export function VoiceButton({
+  lang,
+  save,
+  onProblem,
+}: {
+  lang: Lang;
+  /** Stores the file and puts its line into the page. */
+  save: (file: File) => Promise<void>;
+  onProblem: (text: string) => void;
+}) {
+  const t = T[lang];
+  const [state, setState] = useState<State>("idle");
+  const [seconds, setSeconds] = useState(0);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const waiting = useRef<File | null>(null);
+  const keep = useRef(true);
+  const gone = useRef(false);
+
+  async function send(file: File) {
+    waiting.current = file;
+    setState("sending");
+    try {
+      await save(file);
+      waiting.current = null;
+      setState("idle");
+    } catch (e) {
+      // The recording stays here, so it can be sent again.
+      setState("failed");
+      onProblem(e instanceof Error ? e.message : t.voiceFail);
+    }
+  }
+
+  async function start() {
+    const mimeType =
+      "MediaRecorder" in window
+        ? RECORD_AS.find((m) => MediaRecorder.isTypeSupported(m))
+        : undefined;
+    if (!mimeType || !navigator.mediaDevices) return onProblem(t.voiceOldBrowser);
+    setState("asking");
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      setState("idle");
+      const denied = e instanceof DOMException && e.name === "NotAllowedError";
+      return onProblem(denied ? t.voiceNoMic : t.voiceFail);
+    }
+    const release = () => stream.getTracks().forEach((track) => track.stop());
+    if (gone.current) return release();
+    const parts: Blob[] = [];
+    const name = `${t.voiceNote} ${stamp(new Date())}.m4a`;
+    const now = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48_000 });
+    now.ondataavailable = (e) => {
+      if (e.data.size > 0) parts.push(e.data);
+    };
+    now.onstop = () => {
+      release();
+      recorder.current = null;
+      if (keep.current && parts.length > 0) {
+        void send(new File(parts, name, { type: "audio/mp4" }));
+      } else setState("idle");
+    };
+    keep.current = true;
+    recorder.current = now;
+    now.start();
+    setSeconds(0);
+    setState("recording");
+  }
+
+  function stop(keepIt: boolean) {
+    keep.current = keepIt;
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  }
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const began = Date.now();
+    const timer = setInterval(() => {
+      const passed = (Date.now() - began) / 1000;
+      setSeconds(passed);
+      if (passed >= LONGEST) stop(true);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [state]);
+
+  // Closing the tab would lose what is not stored yet.
+  useEffect(() => {
+    if (state === "idle" || state === "asking") return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [state]);
+
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      stop(true);
+    };
+  }, []);
+
+  if (state === "recording") {
+    return (
+      <div className='voice-bar' role='group' aria-label={t.voiceRecording}>
+        <span className='voice-dot' aria-hidden />
+        <span className='voice-time'>{time(seconds)}</span>
+        <button className='voice-quiet' onClick={() => stop(false)}>
+          {t.cancel}
+        </button>
+        <button className='voice-main' onClick={() => stop(true)}>
+          {t.voiceStop}
+        </button>
+      </div>
+    );
+  }
+  if (state === "failed") {
+    return (
+      <div className='voice-bar'>
+        <span>{t.voiceNotSaved}</span>
+        <button
+          className='voice-main'
+          onClick={() => waiting.current && void send(waiting.current)}
+        >
+          {t.voiceAgain}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button className='voice-main' disabled={state !== "idle"} onClick={() => void start()}>
+      {micIcon}
+      {state === "sending" ? t.saving2 : t.voiceRecord}
+    </button>
+  );
+}
+
+// ── Players inside the page ─────────────────────────────────
+
+export type VoiceFile = { id: string; originalName: string; mimetype: string };
+const key = new PluginKey<{ files: VoiceFile[]; shown: DecorationSet }>("voiceLines");
+
+/** A play button first. The sound is only fetched once somebody wants to hear it. */
+function player(url: string, label: string): HTMLElement {
+  const box = document.createElement("span");
+  box.className = "voice-player";
+  box.contentEditable = "false";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "voice-play";
+  button.textContent = "▶";
+  button.setAttribute("aria-label", label);
+  button.onclick = async (e) => {
+    e.stopPropagation();
+    button.disabled = true;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.src = URL.createObjectURL(new Blob([await res.blob()], { type: "audio/mp4" }));
+      box.replaceChildren(audio);
+      // Some browsers want a second tap here. The controls are there for it.
+      void audio.play().catch(() => {});
+    } catch {
+      button.disabled = false;
+      button.textContent = "↻";
+    }
+  };
+  box.append(button);
+  return box;
+}
+
+/** Shows a player under each line that stands for a recording. The page itself is not changed. */
+export const VoiceLines = Extension.create<{ api: string }>({
+  name: "voiceLines",
+  addOptions: () => ({ api: "" }),
+  addProseMirrorPlugins() {
+    const { api } = this.options;
+    const draw = (doc: Parameters<typeof DecorationSet.create>[0], files: VoiceFile[]) => {
+      const out: Decoration[] = [];
+      if (files.length > 0) {
+        doc.forEach((node, pos) => {
+          if (node.type.name !== "paragraph" || !node.textContent.startsWith(CLIP)) return;
+          const file = files.find((f) => CLIP + f.originalName === node.textContent);
+          if (!file) return;
+          out.push(
+            Decoration.widget(
+              pos + node.nodeSize - 1,
+              () => player(`${api}/attachments/${file.id}/inline`, file.originalName),
+              { key: file.id, side: 1, ignoreSelection: true, stopEvent: () => true },
+            ),
+          );
+        });
+      }
+      return DecorationSet.create(doc, out);
+    };
+    return [
+      new Plugin<{ files: VoiceFile[]; shown: DecorationSet }>({
+        key,
+        state: {
+          init: (_, state) => ({ files: [], shown: draw(state.doc, []) }),
+          apply(tr, old) {
+            const files = (tr.getMeta(key) as VoiceFile[] | undefined) ?? old.files;
+            if (files === old.files && !tr.docChanged) return old;
+            return { files, shown: draw(tr.doc, files) };
+          },
+        },
+        props: { decorations: (state) => key.getState(state)?.shown },
+      }),
+    ];
+  },
+});
+
+/** Tells the page which recordings it has. */
+export const voiceFilesKey = key;
