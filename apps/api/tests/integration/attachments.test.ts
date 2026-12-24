@@ -97,10 +97,12 @@ describe('attachments', () => {
     assert.equal((await app.inject({ url: up.json().url })).body, 'hello');
   });
 
-  it('takes a recording, but not a type nobody asked for', async () => {
+  it('takes a recording and a video, but not a type nobody asked for', async () => {
     const up = await app.inject({ method: 'POST', url, headers, payload: { ...payload, filename: 'a.m4a', mimetype: 'audio/mp4' } });
     assert.equal(up.statusCode, 201);
     assert.equal((await app.inject({ url: up.json().url })).headers['content-type'], 'audio/mp4');
+    const film = await app.inject({ method: 'POST', url, headers, payload: { ...payload, filename: 'a.mp4', mimetype: 'video/mp4' } });
+    assert.equal(film.statusCode, 201);
     const no = await app.inject({ method: 'POST', url, headers, payload: { ...payload, mimetype: 'text/html' } });
     assert.equal(no.statusCode, 400);
   });

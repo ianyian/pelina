@@ -38,7 +38,7 @@ const ALLOWED_MIME = new Set([
   'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/zip',
-  'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/aac',
+  'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/aac', 'video/mp4',
 ]);
 // Keep a sane per-file cap: the base64 upload is held in memory.
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // 25 MB
