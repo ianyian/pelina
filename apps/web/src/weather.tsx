@@ -8,17 +8,32 @@ const BY_MONTH: Weather[] = [
   "beach", "beach", "leaf", "leaf", "snow", "snow",
 ];
 
+export const SEASONS = [...new Set(BY_MONTH)];
+
+/** Such as "Jan–Feb". */
+export function monthsOf(kind: Weather, lang: string): string {
+  const first = BY_MONTH.indexOf(kind);
+  const name = (m: number) => new Date(2026, m, 1).toLocaleDateString(lang, { month: "short" });
+  return `${name(first)}–${name(first + 1)}`;
+}
+
 export function weatherOf(date: Date): Weather {
   return BY_MONTH[date.getMonth()]!;
 }
 
-type Bit = { x: number; y: number; r: number; v: number; p: number; h: number; ledge: Element | null | undefined; age: number };
+type Bit = { x: number; y: number; r: number; v: number; p: number; h: number; ledge: Element | null | undefined; /** Seconds since something lying began to fade. */ age: number };
 
 const STEP = 5; // width of one column of piled snow
 const MAPLE = [
   [0, -1], [0.16, -0.62], [0.36, -0.74], [0.3, -0.3], [0.62, -0.56], [0.7, -0.38], [0.98, -0.36],
   [0.84, -0.1], [0.92, 0.04], [0.46, 0.34], [0.5, 0.5], [0.06, 0.44],
 ] as const;
+
+// Six arms with two twigs each, in a circle of one.
+const FLAKE = Array.from({ length: 6 }, (_, i) => {
+  const at = (r: number, turn = 0) => [r * Math.cos((i * Math.PI) / 3 + turn), r * Math.sin((i * Math.PI) / 3 + turn)] as const;
+  return [[[0, 0], at(1)], [at(0.86, 0.38), at(0.52), at(0.86, -0.38)]] as const;
+}).flat();
 
 function rand(a: number, b: number) {
   return a + Math.random() * (b - a);
@@ -39,11 +54,12 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
     let bits: Bit[] = [];
     let ledges: { el: Element | null; x: number; y: number; w: number }[] = [];
     let w = 0, h = 0, t = 0, last = 0, measured = 0, raf = 0, alpha = 1;
+    let layer = 0; // how many leaves or petals lie on the floor
 
     const make = (anywhere: boolean): Bit => ({
       x: rand(-20, w + 20),
       y: anywhere ? rand(0, h) : rand(-40, -12),
-      r: kind === "snow" ? rand(1, 2.7) : kind === "leaf" ? rand(6, 10) : rand(3.2, 5.4),
+      r: kind === "snow" ? rand(5, 8.5) : kind === "leaf" ? rand(6, 10) : rand(3.2, 5.4),
       v: kind === "snow" ? rand(14, 34) : kind === "leaf" ? rand(16, 30) : rand(14, 27),
       p: rand(0, 6.28),
       h: rand(6, 38),
@@ -58,9 +74,15 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
       canvas.width = w * d;
       canvas.height = h * d;
       c.setTransform(d, 0, 0, d, 0, 0);
-      const per = { snow: 13000, blossom: 30000, leaf: 75000, beach: Infinity, grass: Infinity, fruit: Infinity }[kind];
-      const most = { snow: 90, blossom: 34, leaf: 14, beach: 0, grass: 0, fruit: 0 }[kind];
+      const per = { snow: 17000, blossom: 30000, leaf: 75000, beach: Infinity, grass: Infinity, fruit: Infinity }[kind];
+      const most = { snow: 46, blossom: 34, leaf: 14, beach: 0, grass: 0, fruit: 0 }[kind];
       bits = Array.from({ length: Math.min(most, Math.ceil((w * h) / per)) }, () => make(true));
+      // A layer lies there from the start, so nobody has to wait for it.
+      layer = kind === "leaf" ? Math.floor(w / 26) : kind === "blossom" ? Math.floor(w / 16) : 0;
+      for (let i = 0; i < layer; i++) {
+        const b = make(true);
+        bits.push({ ...b, y: h - b.r * 0.6, ledge: null });
+      }
       measured = 0;
       if (still.matches) draw();
     };
@@ -78,7 +100,13 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
     const pileOf = (l: (typeof ledges)[number]) => {
       const n = Math.max(2, Math.ceil(l.w / STEP) + 1);
       let pile = piles.get(l.el);
-      if (!pile || pile.length !== n) piles.set(l.el, (pile = new Array<number>(n).fill(0)));
+      if (!pile || pile.length !== n) {
+        const own = pile = Array.from({ length: n }, (_, i) => {
+          const wave = 1 + 0.3 * Math.sin(i * 0.17 + l.y) + 0.25 * Math.sin(i * 0.07 + 1);
+          return l.el ? 4 * wave * Math.min(1, Math.min(i, n - 1 - i) / 6) : 10 * wave;
+        });
+        piles.set(l.el, own);
+      }
       return pile;
     };
 
@@ -89,13 +117,13 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
         const k = Math.round((b.x - l.x) / STEP);
         const top = l.y - (pile[k] ?? 0);
         if (from > top + 1 || b.y < top) continue;
-        const most = l.el ? 9 : 14;
+        const most = l.el ? 9 : 20;
         for (let j = -5; j <= 5; j++) {
           const i = k + j;
           if (i < 0 || i >= pile.length) continue;
           // Lower towards the ends, so a pile has soft shoulders.
           const edge = l.el ? Math.min(1, Math.min(i, pile.length - 1 - i) / 6) : 1;
-          pile[i] = Math.min(most * edge, pile[i]! + 0.26 * b.r * (1 - Math.abs(j) / 6));
+          pile[i] = Math.min(most * edge, pile[i]! + 0.09 * b.r * (1 - Math.abs(j) / 6));
         }
         return true;
       }
@@ -196,21 +224,22 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
       c.clearRect(0, 0, w, h);
       c.globalAlpha = alpha;
       if (kind === "snow") {
-        // On white a flake needs a deeper colour, more size and a soft shadow to be seen.
-        const flakes = (grow: number, dy: number) => {
-          c.beginPath();
-          for (const b of bits) {
-            c.moveTo(b.x + b.r * grow, b.y + dy);
-            c.arc(b.x, b.y + dy, b.r * grow, 0, 7);
+        // All flakes are one line, drawn at once.
+        c.beginPath();
+        for (const b of bits) {
+          const cos = Math.cos(b.p + t * 0.25) * b.r, sin = Math.sin(b.p + t * 0.25) * b.r;
+          for (const line of FLAKE) {
+            line.forEach(([x, y], i) => {
+              const px = b.x + x * cos - y * sin, py = b.y + x * sin + y * cos;
+              if (i) c.lineTo(px, py);
+              else c.moveTo(px, py);
+            });
           }
-          c.fill();
-        };
-        if (!dark) {
-          c.fillStyle = "rgba(84,116,158,.14)";
-          flakes(2, 1.2);
         }
-        c.fillStyle = dark ? "rgba(214,226,242,.42)" : "rgba(104,138,184,.8)";
-        flakes(dark ? 1 : 1.3, 0);
+        c.lineWidth = 1.1;
+        c.lineCap = "round";
+        c.strokeStyle = dark ? "rgba(214,226,242,.5)" : "rgba(104,138,184,.8)";
+        c.stroke();
         c.fillStyle = dark ? "rgba(214,226,242,.42)" : "rgba(142,174,214,.85)";
         for (const l of ledges) {
           const pile = pileOf(l);
@@ -222,12 +251,12 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
         }
       } else if (kind === "blossom") {
         for (const b of bits) {
-          const a = b.ledge === null ? Math.max(0, 1 - Math.max(0, b.age - 14) / 6) : 1;
+          const a = Math.max(0, 1 - b.age / 6);
           petal(b.x + (b.ledge === null ? 0 : Math.sin(t * 0.8 + b.p) * 22), b.y, b.r, t * (b.ledge === null ? 0 : 0.7) + b.p, b.ledge === null ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 0.9 + b.p)), a);
         }
       } else if (kind === "leaf") {
         for (const b of bits) {
-          const a = b.ledge === null ? 0.5 * Math.max(0, 1 - Math.max(0, b.age - 14) / 6) : 0.5;
+          const a = 0.5 * Math.max(0, 1 - b.age / 6);
           leaf(b.x + Math.sin(t * 0.9 + b.p) * (b.ledge === null ? 0 : 18), b.y, b.r, b.ledge === null ? b.p : Math.sin(t * 0.8 + b.p) * 0.9 + b.p, b.h, a);
         }
       } else if (kind === "beach") {
@@ -328,7 +357,7 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
       for (let i = 0; i < bits.length; i++) {
         const b = bits[i]!;
         if (b.ledge === null) {
-          b.age += dt;
+          if (b.age > 0) b.age += dt;
           continue;
         }
         const from = b.y;
@@ -341,11 +370,15 @@ export function WeatherLayer({ dark, calm, kind }: { dark: boolean; calm: boolea
           b.x += kind === "leaf" ? Math.sin(t * 0.9 + b.p) * 18 : Math.sin(t * 0.8 + b.p) * 22;
           b.p = kind === "leaf" ? Math.sin(t * 0.8 + b.p) * 0.9 + b.p : t * 0.7 + b.p;
           b.y = h - b.r * 0.6;
+          // The one that lay there longest makes room.
+          const lying = bits.filter((o) => o.ledge === null && o.age === 0);
+          if (lying.length >= layer && lying[0]) lying[0].age = 0.01;
           b.ledge = null;
-          bits.push(make(false));
+          bits[i] = make(false);
+          bits.push(b);
         }
       }
-      bits = bits.filter((b) => b.age <= 20);
+      bits = bits.filter((b) => b.age <= 6);
     };
 
     const loop = (now: number) => {

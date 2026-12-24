@@ -35,7 +35,7 @@ import {
   type PageRefItem,
 } from "./editor-extensions";
 import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
-import { WeatherLayer, weatherOf } from "./weather";
+import { monthsOf, SEASONS, WeatherLayer, weatherOf, type Weather } from "./weather";
 import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
 import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceLinesKey, type VoiceFile, type VoiceNews } from "./voice";
@@ -74,7 +74,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.9";
+const APP_VERSION = "0.0.0.10";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -2416,13 +2416,36 @@ function formatTodoTimestamp(iso?: string): string {
   });
 }
 
+// Round button beside a title. Leads to the home page.
+function BackHome({ onClick, className = "" }: { onClick: () => void; className?: string }) {
+  const t = useT();
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      className={`shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors hover:bg-[var(--bg-hover)] ${className}`}
+      style={{ background: "var(--bg-secondary)", borderColor: "var(--border-color)", color: "var(--text-primary)" }}
+      title={t.home}
+      aria-label={t.home}
+    >
+      <svg width='18' height='18' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round' viewBox='0 0 24 24' aria-hidden='true'>
+        <path d='M15 5l-7 7 7 7' />
+      </svg>
+    </button>
+  );
+}
+
+const TODOS_PER_PAGE = 10;
+
 // The list itself lives in App (so the sidebar calendar can highlight the days
 // with scheduled tasks); this view renders and edits it.
 function TodoView({
   items,
   loading,
   update,
+  onBack,
 }: {
+  onBack: () => void;
   items: TodoItemT[];
   loading: boolean;
   update: (next: TodoItemT[], opts?: { immediate?: boolean }) => void;
@@ -2456,9 +2479,31 @@ function TodoView({
       { immediate: true },
     );
     setInput("");
+    // The new task is the last one: go where it can be seen.
+    setPageNum(Math.floor(listed.length / TODOS_PER_PAGE));
   };
 
   const remaining = items.filter((i) => !i.done).length;
+
+  // Finished tasks are only hidden, never deleted.
+  const t = useT();
+  const [showAll, setShowAll] = useState(() => localStorage.getItem("ymca_todo_all") === "on");
+  const [pageNum, setPageNum] = useState(0);
+  const listed = showAll ? items : items.filter((i) => !i.done);
+  const pages = Math.max(1, Math.ceil(listed.length / TODOS_PER_PAGE));
+  const page = Math.min(pageNum, pages - 1);
+  const shown = listed.slice(page * TODOS_PER_PAGE, (page + 1) * TODOS_PER_PAGE);
+  const turn = (to: number, label: React.ReactNode) => (
+    <button
+      type='button'
+      onClick={() => setPageNum(to)}
+      disabled={to < 0 || to >= pages}
+      className='min-h-[36px] px-3 rounded-[12px] border text-[13px] font-medium disabled:opacity-40'
+      style={{ borderColor: "var(--border-color)", color: "var(--text-primary)" }}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div
@@ -2469,9 +2514,12 @@ function TodoView({
       data-analytics-zone='todo'
     >
       <div className='flex items-center justify-between mb-4'>
-        <h1 className='text-2xl font-bold' style={{ color: "var(--text-primary)" }}>
-          To-do
-        </h1>
+        <div className='flex items-center gap-3'>
+          <BackHome onClick={onBack} />
+          <h1 className='text-2xl font-bold' style={{ color: "var(--text-primary)" }}>
+            To-do
+          </h1>
+        </div>
         {items.length > 0 && (
           <span className='text-[12px]' style={{ color: "var(--text-muted)" }}>
             {remaining} left
@@ -2506,9 +2554,38 @@ function TodoView({
         </button>
       </div>
 
+      {items.length > 0 && (
+        <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3 min-h-[36px]'>
+          <div className='w-fit'>
+            <FunToggle
+              on={showAll}
+              onClick={() => {
+                localStorage.setItem("ymca_todo_all", showAll ? "off" : "on");
+                setShowAll(!showAll);
+                setPageNum(0);
+              }}
+              label={t.showAll}
+            />
+          </div>
+          {pages > 1 && (
+            <div className='flex items-center gap-2'>
+              {turn(page - 1, <>‹ {t.prev}</>)}
+              <span className='text-[12px]' style={{ color: "var(--text-muted)" }}>
+                {t.pageIndicator.replace("{n}", String(page + 1)).replace("{total}", String(pages))}
+              </span>
+              {turn(page + 1, <>{t.next} ›</>)}
+            </div>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <p className='text-sm' style={{ color: "var(--text-muted)" }}>
           Loading…
+        </p>
+      ) : items.length > 0 && listed.length === 0 ? (
+        <p className='text-sm text-center py-10' style={{ color: "var(--text-muted)" }}>
+          {t.allDone}
         </p>
       ) : items.length === 0 ? (
         <p
@@ -2519,7 +2596,7 @@ function TodoView({
         </p>
       ) : (
         <div className='space-y-1'>
-          {items.map((it) => (
+          {shown.map((it) => (
             <div
               key={it.id}
               className='group px-3 py-2 rounded-[14px]'
@@ -5993,6 +6070,9 @@ function FunSettingsModal({
   combo,
   weather,
   onWeather,
+  lang,
+  season,
+  onSeason,
   onAnimals,
   onQuantity,
   onSpeed,
@@ -6008,6 +6088,9 @@ function FunSettingsModal({
   combo: boolean;
   weather: boolean;
   onWeather: (v: boolean) => void;
+  lang: Lang;
+  season: Weather | "";
+  onSeason: (v: Weather | "") => void;
   onAnimals: (v: AnimalKey[]) => void;
   onQuantity: (v: Quantity) => void;
   onSpeed: (v: 1 | 2 | 3) => void;
@@ -6071,7 +6154,26 @@ function FunSettingsModal({
         </div>
 
         <div className='px-5 py-4 space-y-5 max-h-[75vh] overflow-y-auto'>
-          <FunToggle on={weather} onClick={() => onWeather(!weather)} label={t.funWeather} />
+          <div>
+            <FunToggle on={weather} onClick={() => onWeather(!weather)} label={t.funWeather} />
+            <select
+              value={season}
+              onChange={(e) => {
+                onSeason(e.target.value as Weather | "");
+                onWeather(true);
+              }}
+              aria-label={t.funWeather}
+              className='mt-1.5 w-full min-h-[40px] px-3 rounded-[12px] border text-[13px] outline-none'
+              style={{ background: "var(--bg-secondary)", borderColor: "var(--border-color)", color: "var(--text-primary)" }}
+            >
+              <option value=''>{t.seasonAuto}</option>
+              {SEASONS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t.seasons[kind]} ({monthsOf(kind, lang)})
+                </option>
+              ))}
+            </select>
+          </div>
           {/* Which critters */}
           <div>
             <div className='text-[11px] font-semibold uppercase tracking-wide mb-2' style={{ color: "var(--text-muted)" }}>
@@ -6471,7 +6573,14 @@ export function App() {
   const asked = import.meta.env.DEV
     ? Number(new URLSearchParams(window.location.search).get("month"))
     : 0;
-  const weatherNow = weatherOf(asked ? new Date(2026, asked - 1, 1) : new Date());
+  // The season the person picked, or none to follow the month.
+  const [season, setSeason] = useState<Weather | "">(
+    () => SEASONS.find((kind) => kind === localStorage.getItem("ymca_season")) ?? "",
+  );
+  useEffect(() => {
+    localStorage.setItem("ymca_season", season);
+  }, [season]);
+  const weatherNow = season || weatherOf(asked ? new Date(2026, asked - 1, 1) : new Date());
 
   // Check for reset-password token in URL — show reset page before any other render
   const resetToken = new URLSearchParams(window.location.search).get("token");
@@ -9068,7 +9177,7 @@ export function App() {
 
               {/* ─── To-do (personal scratchpad) ─── */}
               {showTodo && !activePage && !showComa && (
-                <TodoView items={todoItems} loading={todoLoading} update={updateTodoItems} />
+                <TodoView items={todoItems} loading={todoLoading} update={updateTodoItems} onBack={() => setShowTodo(false)} />
               )}
 
               {/* ─── Home / Document Hub ─── */}
@@ -9107,60 +9216,63 @@ export function App() {
                     />
                   </div>
 
-                  {/* Title */}
-                  <textarea
-                    ref={titleAreaRef}
-                    value={pageTitle}
-                    onFocus={(e) => {
-                      if (autoTitlesRef.current.get(activePage.id) !== pageTitle) return;
-                      const el = e.currentTarget;
-                      // After the click has placed the cursor.
-                      setTimeout(() => el.select(), 0);
-                    }}
-                    onChange={(e) => {
-                      setPageTitle(e.target.value);
-                      setActivePage((prev) =>
-                        prev ? { ...prev, title: e.target.value } : prev,
-                      );
-                      // auto-resize
-                      const el = titleAreaRef.current;
-                      if (el) {
-                        el.style.height = "auto";
-                        el.style.height = el.scrollHeight + "px";
-                      }
-                      clearTimeout(
+                  {/* Title, with the way home beside it */}
+                  <div className='flex items-start gap-2 sm:-ml-[56px] sm:gap-3'>
+                    <BackHome onClick={closePage} />
+                    <textarea
+                      ref={titleAreaRef}
+                      value={pageTitle}
+                      onFocus={(e) => {
+                        if (autoTitlesRef.current.get(activePage.id) !== pageTitle) return;
+                        const el = e.currentTarget;
+                        // After the click has placed the cursor.
+                        setTimeout(() => el.select(), 0);
+                      }}
+                      onChange={(e) => {
+                        setPageTitle(e.target.value);
+                        setActivePage((prev) =>
+                          prev ? { ...prev, title: e.target.value } : prev,
+                        );
+                        // auto-resize
+                        const el = titleAreaRef.current;
+                        if (el) {
+                          el.style.height = "auto";
+                          el.style.height = el.scrollHeight + "px";
+                        }
+                        clearTimeout(
+                          (
+                            window as unknown as Record<
+                              string,
+                              ReturnType<typeof setTimeout>
+                            >
+                          )["_t"],
+                        );
                         (
                           window as unknown as Record<
                             string,
                             ReturnType<typeof setTimeout>
                           >
-                        )["_t"],
-                      );
-                      (
-                        window as unknown as Record<
-                          string,
-                          ReturnType<typeof setTimeout>
-                        >
-                      )["_t"] = setTimeout(
-                        () => void saveTitle(e.target.value),
-                        800,
-                      );
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        editor?.commands.focus();
-                      }
-                    }}
-                    rows={1}
-                    className='w-full resize-none overflow-hidden bg-transparent border-0 outline-none font-bold placeholder:opacity-30 leading-tight'
-                    style={{
-                      fontSize: "var(--title-size)",
-                      color: "var(--text-primary)",
-                      fontFamily: "var(--font-family)",
-                    }}
-                    placeholder={T[lang].untitled}
-                  />
+                        )["_t"] = setTimeout(
+                          () => void saveTitle(e.target.value),
+                          800,
+                        );
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          editor?.commands.focus();
+                        }
+                      }}
+                      rows={1}
+                      className='flex-1 min-w-0 min-h-[44px] pt-0.5 resize-none overflow-hidden bg-transparent border-0 outline-none font-bold placeholder:opacity-30 leading-tight'
+                      style={{
+                        fontSize: "var(--title-size)",
+                        color: "var(--text-primary)",
+                        fontFamily: "var(--font-family)",
+                      }}
+                      placeholder={T[lang].untitled}
+                    />
+                  </div>
 
                   {/* Tags row — with a quick star toggle in front of the
                       Category label (same action as the top-right star) */}
@@ -9319,9 +9431,9 @@ export function App() {
           </button>
         )}
 
-        {/* Mobile-only floating back button: To-do and the Console are hard to
-            leave on a phone, so a round button returns to the landing page. */}
-        {!activePage && (showTodo || showComa) && (
+        {/* Mobile-only floating back button: the Console is hard to leave on
+            a phone, so a round button returns to the landing page. */}
+        {!activePage && showComa && (
           <button
             onClick={() => {
               setActivePage(null);
@@ -9363,6 +9475,9 @@ export function App() {
           combo={typingCombo}
           weather={weather}
           onWeather={setWeather}
+          lang={lang}
+          season={season}
+          onSeason={setSeason}
           onAnimals={setAnimals}
           onQuantity={setQuantity}
           onSpeed={setAnimalSpeed}
