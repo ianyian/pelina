@@ -18,8 +18,10 @@
   --accent-color:  #e8630a;
   --accent-rgb:    232, 99, 10;
   --accent-text:   #b54a00;
-  --on-accent:     #231004;
-  --accent-hover:  #d45605;
+  /* Behind white text: deeper than the accent, so that it can be read. */
+  --accent-fill:   #c85000;
+  --accent-fill-hover: #b04600;
+  --on-accent:     #ffffff;
   --font-size-base: 16px;
   --title-size:    40px;
   --font-family:   ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -47,9 +49,11 @@
   --accent-color:  #ff7a1a;
   --accent-rgb:    255, 122, 26;
   --accent-text:   #ff9a52;
-  --on-accent:     #231004;
+  /* Behind white text: deeper than the accent, so that it can be read. */
+  --accent-fill:   #c85000;
+  --accent-fill-hover: #b04600;
+  --on-accent:     #ffffff;
   color-scheme: dark;
-  --accent-hover:  #ff8f3d;
   --input-bg:      #222120;
   --code-bg:       rgba(255,255,255,0.1);
   --pre-bg:        #222120;
@@ -233,26 +237,40 @@ body {
 .voice-main {
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 18px; border-radius: 14px;
-  background: var(--accent-color); color: #231004; font-size: 15px; font-weight: 600;
+  background: var(--accent-fill); color: var(--on-accent); font-size: 15px; font-weight: 600;
 }
-.voice-main:hover { background: var(--accent-hover); }
+.voice-main:hover { background: var(--accent-fill-hover); }
 .voice-main:disabled { opacity: 0.6; }
 .voice-round {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 44px; height: 44px; border-radius: 50%; background: var(--accent-color); color: #231004;
+  width: 44px; height: 44px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent);
 }
-.voice-round:hover { background: var(--accent-hover); }
+.voice-round:hover { background: var(--accent-fill-hover); }
 .voice-bar { display: flex; align-items: center; gap: 12px; color: var(--text-primary); }
 .voice-dot { width: 11px; height: 11px; border-radius: 50%; background: #d93025; animation: voice-blink 1.2s infinite; }
 @keyframes voice-blink { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .voice-dot { animation: none; } }
 .voice-time { font-variant-numeric: tabular-nums; min-width: 48px; }
 .voice-quiet { min-height: 44px; padding: 0 10px; color: var(--text-muted); }
+/* While recording, Stop stays in sight on a long page. */
+.voice-place:has(.voice-bar) {
+  position: sticky; top: 0; z-index: 20; padding: 8px 0;
+  background: var(--bg-primary); border-bottom: 1px solid var(--border-color);
+}
+/* On an empty line: a hint, and a button to record there. It takes no room of its own. */
+.notion-editor .ProseMirror > .line-start { height: 0; margin: 0; user-select: none; pointer-events: none; z-index: 1; }
+.line-start > span { position: absolute; top: 2px; left: 0; height: calc(1.65em + 6px); display: flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--text-muted); }
+.line-start button {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(var(--accent-rgb), 0.14); color: var(--accent-text); pointer-events: auto;
+}
+.line-start button:hover { background: rgba(var(--accent-rgb), 0.26); }
+@media (pointer: coarse) { .line-start button { width: 36px; height: 36px; } }
 .voice-player { display: block; margin-top: 6px; user-select: none; }
 .voice-player audio { width: 100%; max-width: 420px; height: 44px; }
 .voice-play {
   width: 44px; height: 44px; border-radius: 50%;
-  background: var(--accent-color); color: #231004; font-size: 16px; line-height: 1;
+  background: var(--accent-fill); color: var(--on-accent); font-size: 16px; line-height: 1;
 }
 .voice-play:disabled { opacity: 0.6; }
 

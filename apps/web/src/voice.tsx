@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Extension } from "@tiptap/react";
+import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { T, type Lang } from "./i18n";
@@ -35,6 +36,7 @@ export function VoiceButton({
   onProblem,
   now,
   onStarted,
+  onBusy,
   onCancel,
 }: {
   lang: Lang;
@@ -44,6 +46,8 @@ export function VoiceButton({
   /** Record without another click. */
   now: boolean;
   onStarted: () => void;
+  /** While it is true, no other recording can start. */
+  onBusy: (busy: boolean) => void;
   /** `started` is true when this page was opened to record at once. */
   onCancel: (started: boolean) => void;
 }) {
@@ -147,6 +151,8 @@ export function VoiceButton({
     };
   }, []);
 
+  useEffect(() => onBusy(state !== "idle"), [state]);
+
   useEffect(() => {
     if (!now || byItself.current) return;
     byItself.current = true;
@@ -192,7 +198,33 @@ export function VoiceButton({
 // ── Players inside the page ─────────────────────────────────
 
 export type VoiceFile = { id: string; originalName: string; mimetype: string };
-const key = new PluginKey<{ files: VoiceFile[]; shown: DecorationSet }>("voiceLines");
+/** What the page tells the lines: which recordings it has, and whether one is being made. */
+export type VoiceNews = { files?: VoiceFile[]; busy?: boolean };
+type Shown = { files: VoiceFile[]; busy: boolean; shown: DecorationSet };
+export const voiceLinesKey = new PluginKey<Shown>("voiceLines");
+
+const MIC =
+  "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg>";
+
+/** Stands before an empty line, not in it, so that it never disturbs what is being typed. */
+function lineStart(hint: string, label: string, record: () => void): HTMLElement {
+  const box = document.createElement("div");
+  box.className = "line-start";
+  box.contentEditable = "false";
+  const inner = document.createElement("span");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.innerHTML = MIC;
+  button.onclick = (e) => {
+    e.stopPropagation();
+    record();
+  };
+  inner.append(hint, button);
+  box.append(inner);
+  return box;
+}
 
 /** A play button first. The sound is only fetched once somebody wants to hear it. */
 function player(url: string, label: string): HTMLElement {
@@ -225,46 +257,72 @@ function player(url: string, label: string): HTMLElement {
   return box;
 }
 
-/** Shows a player under each line that stands for a recording. The page itself is not changed. */
-export const VoiceLines = Extension.create<{ api: string }>({
+type Options = {
+  api: string;
+  words: () => { hint: string; record: string };
+  /** `line` is the id of the empty line. */
+  onRecord: (line: string | null) => void;
+};
+
+/**
+ * Shows a player under each line that stands for a recording, and a record button on each empty line.
+ * The page itself is not changed.
+ */
+export const VoiceLines = Extension.create<Options>({
   name: "voiceLines",
-  addOptions: () => ({ api: "" }),
+  addOptions: () => ({ api: "", words: () => ({ hint: "", record: "" }), onRecord: () => {} }),
   addProseMirrorPlugins() {
-    const { api } = this.options;
-    const draw = (doc: Parameters<typeof DecorationSet.create>[0], files: VoiceFile[]) => {
+    const { api, words, onRecord } = this.options;
+    const draw = (doc: Node, files: VoiceFile[], busy: boolean) => {
       const out: Decoration[] = [];
-      if (files.length > 0) {
-        doc.forEach((node, pos) => {
-          if (node.type.name !== "paragraph" || !node.textContent.startsWith(CLIP)) return;
-          const file = files.find((f) => CLIP + f.originalName === node.textContent);
-          if (!file) return;
+      const { hint, record } = words();
+      const isEmpty = (node: Node) => node.type.name === "paragraph" && node.content.size === 0;
+      // A page with nothing on it has the big button instead.
+      let blank = true;
+      doc.forEach((node) => {
+        if (!isEmpty(node)) blank = false;
+      });
+      doc.forEach((node, pos) => {
+        if (isEmpty(node)) {
+          if (busy || blank) return;
+          const id = (node.attrs.id as string | null) ?? null;
           out.push(
-            Decoration.widget(
-              pos + node.nodeSize - 1,
-              () => player(`${api}/attachments/${file.id}/inline`, file.originalName),
-              { key: file.id, side: 1, ignoreSelection: true, stopEvent: () => true },
-            ),
+            Decoration.widget(pos, () => lineStart(hint, record, () => onRecord(id)), {
+              key: `start ${id} ${hint}`,
+              side: -1,
+              ignoreSelection: true,
+              stopEvent: () => true,
+            }),
           );
-        });
-      }
+          return;
+        }
+        if (node.type.name !== "paragraph" || !node.textContent.startsWith(CLIP)) return;
+        const file = files.find((f) => CLIP + f.originalName === node.textContent);
+        if (!file) return;
+        out.push(
+          Decoration.widget(
+            pos + node.nodeSize - 1,
+            () => player(`${api}/attachments/${file.id}/inline`, file.originalName),
+            { key: file.id, side: 1, ignoreSelection: true, stopEvent: () => true },
+          ),
+        );
+      });
       return DecorationSet.create(doc, out);
     };
     return [
-      new Plugin<{ files: VoiceFile[]; shown: DecorationSet }>({
-        key,
+      new Plugin<Shown>({
+        key: voiceLinesKey,
         state: {
-          init: (_, state) => ({ files: [], shown: draw(state.doc, []) }),
+          init: (_, state) => ({ files: [], busy: false, shown: draw(state.doc, [], false) }),
           apply(tr, old) {
-            const files = (tr.getMeta(key) as VoiceFile[] | undefined) ?? old.files;
-            if (files === old.files && !tr.docChanged) return old;
-            return { files, shown: draw(tr.doc, files) };
+            const news = tr.getMeta(voiceLinesKey) as VoiceNews | undefined;
+            if (!news && !tr.docChanged) return old;
+            const { files = old.files, busy = old.busy } = news ?? {};
+            return { files, busy, shown: draw(tr.doc, files, busy) };
           },
         },
-        props: { decorations: (state) => key.getState(state)?.shown },
+        props: { decorations: (state) => voiceLinesKey.getState(state)?.shown },
       }),
     ];
   },
 });
-
-/** Tells the page which recordings it has. */
-export const voiceFilesKey = key;

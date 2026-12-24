@@ -38,7 +38,7 @@ import { AT, LangContext, LANGUAGES, T, useT, type Lang } from "./i18n";
 import { WeatherLayer, weatherOf } from "./weather";
 import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
-import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceFilesKey, type VoiceFile } from "./voice";
+import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceLinesKey, type VoiceFile, type VoiceNews } from "./voice";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -72,9 +72,9 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 }
 
 // ────────────────────────────────────────────────────────────
-// App version — hardcoded. Bump these two values on an official release.
+// App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.1";
+const APP_VERSION = "0.0.0.9";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -1498,7 +1498,7 @@ function ProfileDropdown({
         {/* Avatar */}
         <div
           className='w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[11px] font-bold text-[var(--on-accent)]'
-          style={{ background: "var(--accent-color)" }}
+          style={{ background: "var(--accent-fill)" }}
         >
           {initials}
         </div>
@@ -2343,7 +2343,7 @@ function WelcomeCard({
           </div>
           <div className='flex flex-wrap gap-2 items-center justify-between rounded-2xl border px-3 py-2' style={{ borderColor: "var(--border-color)", background: "var(--bg-primary)" }}>
             <p className='text-[12px]' style={{ color: "var(--text-muted)" }}>Open a page and type <kbd className='px-1 py-0.5 rounded border text-[11px] font-mono' style={{ borderColor: "var(--border-color)", background: "var(--bg-secondary)", color: "var(--text-primary)" }}>/</kbd> to insert blocks, or start typing to write.</p>
-            <button type='button' onClick={onNewPage} className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] transition-colors' style={{ background: "var(--accent-color)" }} onMouseEnter={(e) => (e.currentTarget.style.background = "var(--accent-hover)")} onMouseLeave={(e) => (e.currentTarget.style.background = "var(--accent-color)")}>
+            <button type='button' onClick={onNewPage} className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] transition-colors' style={{ background: "var(--accent-fill)" }} onMouseEnter={(e) => (e.currentTarget.style.background = "var(--accent-fill-hover)")} onMouseLeave={(e) => (e.currentTarget.style.background = "var(--accent-fill)")}>
               <Ico.Plus /> New page
             </button>
           </div>
@@ -2500,7 +2500,7 @@ function TodoView({
         <button
           onClick={addItem}
           className='px-3 py-2 rounded-[14px] text-sm font-medium text-[var(--on-accent)] shrink-0'
-          style={{ background: "var(--accent-color)" }}
+          style={{ background: "var(--accent-fill)" }}
         >
           Add
         </button>
@@ -2541,9 +2541,9 @@ function TodoView({
                 className='shrink-0 w-5 h-5 rounded-[8px] flex items-center justify-center border transition-colors'
                 style={{
                   borderColor: it.done
-                    ? "var(--accent-color)"
+                    ? "var(--accent-fill)"
                     : "var(--border-color)",
-                  background: it.done ? "var(--accent-color)" : "transparent",
+                  background: it.done ? "var(--accent-fill)" : "transparent",
                   color: "var(--on-accent)",
                 }}
                 title={it.done ? "Mark not done" : "Mark done"}
@@ -2973,12 +2973,12 @@ function DocumentHub({
           <button
             onClick={onNewPage}
             className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] transition-colors'
-            style={{ background: "var(--accent-color)" }}
+            style={{ background: "var(--accent-fill)" }}
             onMouseEnter={(e) =>
-              (e.currentTarget.style.background = "var(--accent-hover)")
+              (e.currentTarget.style.background = "var(--accent-fill-hover)")
             }
             onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "var(--accent-color)")
+              (e.currentTarget.style.background = "var(--accent-fill)")
             }
           >
             <Ico.Plus /> {t.newPage}
@@ -2996,10 +2996,10 @@ function DocumentHub({
             onClick={() => setFilterTag(null)}
             className='text-[12px] px-3 py-1 rounded-full border transition-colors font-medium'
             style={{
-              background: !filterTag ? "var(--accent-color)" : "transparent",
+              background: !filterTag ? "var(--accent-fill)" : "transparent",
               color: !filterTag ? "var(--on-accent)" : "var(--text-muted)",
               borderColor: !filterTag
-                ? "var(--accent-color)"
+                ? "var(--accent-fill)"
                 : "var(--border-color)",
             }}
           >
@@ -4167,7 +4167,7 @@ function FontPicker({
           className='text-[11px] px-2 py-0.5 rounded-[10px] font-medium transition-colors'
           style={{
             background:
-              current === f.id ? "var(--accent-color)" : "var(--bg-hover)",
+              current === f.id ? "var(--accent-fill)" : "var(--bg-hover)",
             color: current === f.id ? "var(--on-accent)" : "var(--text-muted)",
           }}
         >
@@ -4285,7 +4285,7 @@ function ChangePasswordModal({
             <button
               onClick={onClose}
               className='w-full py-2 rounded-[12px] text-sm font-medium text-[var(--on-accent)] mt-2'
-              style={{ background: "var(--accent-color)" }}
+              style={{ background: "var(--accent-fill)" }}
             >
               {t.close}
             </button>
@@ -4330,7 +4330,7 @@ function ChangePasswordModal({
               onClick={() => void submit()}
               disabled={busy}
               className='w-full py-2.5 rounded-[12px] text-sm font-medium text-[var(--on-accent)] mt-1 disabled:opacity-60'
-              style={{ background: "var(--accent-color)" }}
+              style={{ background: "var(--accent-fill)" }}
             >
               {busy ? t.saving : t.updatePassword}
             </button>
@@ -4462,7 +4462,7 @@ function ResetPasswordPage({ token }: { token: string }) {
                 onClick={() => void submit()}
                 disabled={busy}
                 className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] disabled:opacity-60'
-                style={{ background: "var(--accent-color)" }}
+                style={{ background: "var(--accent-fill)" }}
               >
                 {busy ? "Saving..." : "Set new password"}
               </button>
@@ -4711,7 +4711,7 @@ function MonitoringPanel({ lang }: { lang: Lang }) {
                   className='px-2.5 py-1 text-[12px] transition-colors'
                   style={{
                     background:
-                      window === w ? "var(--accent-color)" : "transparent",
+                      window === w ? "var(--accent-fill)" : "transparent",
                     color:
                       window === w ? "var(--on-accent)" : "var(--text-muted)",
                   }}
@@ -6426,6 +6426,8 @@ export function App() {
   const [lang, setLang] = useState<Lang>(
     () => (localStorage.getItem("ymca_lang") as Lang) ?? "en",
   );
+  const langRef = useRef(lang);
+  langRef.current = lang;
   // Live transaction monitor in the sidebar — on by default, toggled in settings.
   const [txMonitor, setTxMonitor] = useState(
     () => localStorage.getItem("ymca_txmonitor") !== "off",
@@ -6579,6 +6581,8 @@ export function App() {
   const [voiceCount, setVoiceCount] = useState(0);
   // The page made by the round button, which records as soon as it opens.
   const [recordOn, setRecordOn] = useState<string | null>(null);
+  // Where the recording goes, when it was started on an empty line.
+  const recordAtRef = useRef<{ page: string; line: string | null } | null>(null);
   // Titles nobody typed. A click selects them, so typing replaces them.
   const autoTitlesRef = useRef(new Map<string, string>());
   const [toast, setToast] = useState("");
@@ -7669,7 +7673,16 @@ export function App() {
       PageRef,
       PageRefSuggestion,
       SlashCommand,
-      VoiceLines.configure({ api: API }),
+      VoiceLines.configure({
+        api: API,
+        words: () => ({ hint: T[langRef.current].lineHint, record: T[langRef.current].voiceRecord }),
+        onRecord: (line) => {
+          const page = activePageRef.current;
+          if (!page) return;
+          recordAtRef.current = { page: page.id, line };
+          setRecordOn(page.id);
+        },
+      }),
       UniqueID.configure({
         types: [
           "paragraph",
@@ -7724,38 +7737,58 @@ export function App() {
 
   editorRef.current = editor;
 
-  const showVoiceFiles = useCallback((files: VoiceFile[]) => {
+  const tellVoiceLines = useCallback((news: VoiceNews) => {
     const view = editorRef.current?.view;
-    view?.dispatch(view.state.tr.setMeta(voiceFilesKey, files));
+    view?.dispatch(view.state.tr.setMeta(voiceLinesKey, news));
   }, []);
+  const showVoiceFiles = useCallback((files: VoiceFile[]) => tellVoiceLines({ files }), [tellVoiceLines]);
+  const showVoiceBusy = useCallback((busy: boolean) => tellVoiceLines({ busy }), [tellVoiceLines]);
+  // The hint on empty lines follows the language.
+  useEffect(() => tellVoiceLines({}), [lang, tellVoiceLines]);
 
   // Stores a recording and adds its line to the page it was made on, even when
   // another page has been opened since.
   async function saveVoice(pageId: string, file: File) {
     await uploadFileTo(file, pageId, csrf);
+    const at = recordAtRef.current?.page === pageId ? recordAtRef.current.line : null;
+    recordAtRef.current = null;
     const line = { type: "paragraph", content: [{ type: "text", text: CLIP + file.name }] };
     const open = editorRef.current;
     if (open && activePageRef.current?.id === pageId) {
       const { doc } = open.state;
-      const last = doc.lastChild;
-      // An empty last line stays below the recording, to write on.
-      const empty = last?.type.name === "paragraph" && last.content.size === 0;
-      open.commands.insertContentAt(
-        doc.content.size - (empty ? last.nodeSize : 0),
-        empty ? line : [line, { type: "paragraph" }],
-      );
+      // The line it was started on, or the last one.
+      let spot = doc.content.size - (doc.lastChild?.nodeSize ?? 0);
+      let node = doc.lastChild;
+      if (at) {
+        doc.forEach((child, pos) => {
+          if (child.attrs.id === at) [spot, node] = [pos, child];
+        });
+      }
+      // An empty line stays below the recording, to write on.
+      const empty = node?.type.name === "paragraph" && node.content.size === 0;
+      const start = empty ? spot : spot + (node?.nodeSize ?? 0);
+      open.commands.insertContentAt(start, empty ? line : [line, { type: "paragraph" }]);
+      // The cursor waits there, unless the person writes elsewhere or a keyboard would pop up.
+      const busy = document.activeElement?.matches("input, textarea, .ProseMirror");
+      if (!busy && !window.matchMedia("(pointer: coarse)").matches) {
+        const below = start + (open.state.doc.nodeAt(start)?.nodeSize ?? 0);
+        open.commands.focus(below + 1);
+      }
       setVoiceCount((n) => n + 1);
       return;
     }
     await flushPageSaves();
     const { page } = await api<{ page: PageDetail }>(`/pages/${pageId}`, {}, csrf);
     const old = (page.content as { content?: unknown[] } | null)?.content ?? [];
+    const spot = old.findIndex((n) => at && (n as { attrs?: { id?: string } }).attrs?.id === at);
+    const content = [...old];
+    content.splice(spot < 0 ? old.length : spot, 0, line);
     const saved = await api<{ page: { version: number } }>(
       `/pages/${pageId}/content`,
       {
         method: "PUT",
         body: JSON.stringify({
-          content: { type: "doc", content: [...old, line] },
+          content: { type: "doc", content },
           expectedVersion: page.version,
         }),
       },
@@ -7828,6 +7861,13 @@ export function App() {
   }
 
   selectPageFnRef.current = (id: string) => void handleSelectPage(id);
+
+  // Back to the home page. Leaving does not wait for the network: what could not
+  // be sent stays queued and is tried again.
+  function closePage() {
+    void flushPageSaves();
+    setActivePage(null);
+  }
 
   // A page without a title of its own is named after the moment it was made,
   // such as "12月24日 14:05:32". Two of the same second get a number.
@@ -8097,7 +8137,7 @@ export function App() {
                     onClick={() => void handleForgot()}
                     disabled={authBusy}
                     className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] disabled:opacity-60'
-                    style={{ background: "var(--accent-color)" }}
+                    style={{ background: "var(--accent-fill)" }}
                   >
                     {authBusy ? T[lang].sending : T[lang].sendResetLink}
                   </button>
@@ -8279,7 +8319,7 @@ export function App() {
               onClick={() => void handleAuth()}
               disabled={authBusy}
               className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] transition disabled:opacity-60 mt-1'
-              style={{ background: "var(--accent-color)" }}
+              style={{ background: "var(--accent-fill)" }}
             >
               {authBusy
                 ? T[lang].pleaseWait
@@ -8709,6 +8749,9 @@ export function App() {
                   ))}
                 </div>
               )}
+              <p className='px-2.5 pt-1 text-[11px] tabular-nums' style={{ color: "var(--text-muted)" }}>
+                {T[lang].version} {APP_VERSION}
+              </p>
             </div>
           </aside>
         )}
@@ -8747,10 +8790,12 @@ export function App() {
                   style={{ color: "var(--text-muted)" }}
                 >
                   <button
-                    onClick={() => setActivePage(null)}
-                    className='hover:underline underline-offset-2'
+                    onClick={() => closePage()}
+                    className='shrink-0 whitespace-nowrap px-1 hover:underline underline-offset-2'
+                    title={T[lang].home}
+                    aria-label={T[lang].home}
                   >
-                    {activeWs?.name}
+                    ‹<span className='hidden sm:inline'> {activeWs?.name}</span>
                   </button>
                   <span>/</span>
                   <span
@@ -8854,7 +8899,7 @@ export function App() {
                       style={{
                         background: activePage.isPublished
                           ? "var(--bg-active)"
-                          : "var(--accent-color)",
+                          : "var(--accent-fill)",
                         color: activePage.isPublished
                           ? "var(--accent-text)"
                           : "var(--on-accent)",
@@ -8996,7 +9041,7 @@ export function App() {
                             <button
                               onClick={() => void handlePublish()}
                               className='w-full rounded-[12px] py-2.5 text-sm font-medium text-[var(--on-accent)] transition-colors'
-                              style={{ background: "var(--accent-color)" }}
+                              style={{ background: "var(--accent-fill)" }}
                             >
                               {T[lang].publishPage}
                             </button>
@@ -9052,7 +9097,7 @@ export function App() {
 
               {/* ─── Page Editor ─── */}
               {activePage && (
-                <div className='max-w-[720px] mx-auto px-5 py-6 sm:px-[64px] sm:py-12'>
+                <div className='max-w-[720px] mx-auto px-5 pt-6 pb-24 sm:px-[64px] sm:pt-12'>
                   {/* Icon */}
                   <div className='mb-2'>
                     <EmojiPicker
@@ -9155,7 +9200,7 @@ export function App() {
                     style={{ borderColor: "var(--border-color)" }}
                   />
 
-                  <div className='mb-4'>
+                  <div className='voice-place mb-4'>
                     <VoiceButton
                       key={activePage.id}
                       lang={lang}
@@ -9163,7 +9208,9 @@ export function App() {
                       onProblem={setToast}
                       now={recordOn === activePage.id}
                       onStarted={() => setRecordOn(null)}
+                      onBusy={showVoiceBusy}
                       onCancel={(started) => {
+                        recordAtRef.current = null;
                         // Made only for this recording, so it goes to the trash with it.
                         // Not when something has been written on it meanwhile.
                         const untouched =
@@ -9261,10 +9308,20 @@ export function App() {
           />
         )}
 
-        {/* Mobile-only floating back button — second-level surfaces (an open
-            page, To-do, the Console) are hard to leave on a phone, so a round
-            bottom-right button returns to the landing page. */}
-        {(activePage || showTodo || showComa) && (
+        {/* Done: saves the page and returns to the home page. */}
+        {activePage && (
+          <button
+            onClick={() => closePage()}
+            className='fixed bottom-5 right-5 z-20 flex items-center gap-2 min-h-[44px] px-5 rounded-full shadow-lg text-[15px] font-semibold active:scale-95 transition-transform'
+            style={{ background: "var(--accent-fill)", color: "var(--on-accent)" }}
+          >
+            <Ico.Check /> {T[lang].done}
+          </button>
+        )}
+
+        {/* Mobile-only floating back button: To-do and the Console are hard to
+            leave on a phone, so a round button returns to the landing page. */}
+        {!activePage && (showTodo || showComa) && (
           <button
             onClick={() => {
               setActivePage(null);
@@ -9272,7 +9329,7 @@ export function App() {
               setShowComa(false);
             }}
             className='md:hidden fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform'
-            style={{ background: "var(--accent-color)", color: "var(--on-accent)" }}
+            style={{ background: "var(--accent-fill)", color: "var(--on-accent)" }}
             aria-label='Back to home'
           >
             <svg

@@ -66,6 +66,7 @@ type Strings = {
   // Voice notes
   voiceRecord: string; voiceStop: string; voiceRecording: string; voiceNote: string;
   voiceFail: string; voiceNoMic: string; voiceOldBrowser: string; voiceNotSaved: string; voiceAgain: string;
+  lineHint: string; done: string; version: string;
   // Misc
   open: string; cancel: string; remove: string;
   removeIcon: string; searchEmoji: string; delete: string;
@@ -148,6 +149,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "Cannot connect to server. Check your connection.",
     errImageTooLarge: "Image is too large. Maximum size is 25 MB.",
     voiceRecord: "Record voice",
+    lineHint: "Write something",
+    done: "Done",
+    version: "Version",
     voiceStop: "Stop",
     voiceRecording: "Recording",
     voiceNote: "Voice note",
@@ -225,6 +229,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "无法连接到服务器，请检查网络连接。",
     errImageTooLarge: "图片过大。最大为 25 MB。",
     voiceRecord: "录音",
+    lineHint: "写点什么",
+    done: "完成",
+    version: "版本",
     voiceStop: "停止",
     voiceRecording: "正在录音",
     voiceNote: "录音",
@@ -304,6 +311,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "Tidak dapat menyambung ke pelayan. Semak sambungan anda.",
     errImageTooLarge: "Imej terlalu besar. Saiz maksimum ialah 25 MB.",
     voiceRecord: "Rakam suara",
+    lineHint: "Tulis sesuatu",
+    done: "Selesai",
+    version: "Versi",
     voiceStop: "Henti",
     voiceRecording: "Sedang merakam",
     voiceNote: "Nota suara",
@@ -383,6 +393,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "சேவையகத்துடன் இணைக்க முடியவில்லை. இணைப்பை சரிபாருங்கள்.",
     errImageTooLarge: "படம் மிகப் பெரியது. அதிகபட்சம் 25 MB.",
     voiceRecord: "குரல் பதிவு",
+    lineHint: "எதையாவது எழுதுங்கள்",
+    done: "முடிந்தது",
+    version: "பதிப்பு",
     voiceStop: "நிறுத்து",
     voiceRecording: "பதிவாகிறது",
     voiceNote: "குரல் குறிப்பு",
@@ -462,6 +475,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "Keine Verbindung zum Server. Überprüfen Sie Ihre Verbindung.",
     errImageTooLarge: "Das Bild ist zu groß. Maximale Größe ist 25 MB.",
     voiceRecord: "Sprache aufnehmen",
+    lineHint: "Etwas schreiben",
+    done: "Fertig",
+    version: "Version",
     voiceStop: "Stopp",
     voiceRecording: "Aufnahme läuft",
     voiceNote: "Sprachnotiz",
@@ -541,6 +557,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "Nem sikerült csatlakozni a szerverhez. Ellenőrizze a kapcsolatot.",
     errImageTooLarge: "A kép túl nagy. A maximális méret 25 MB.",
     voiceRecord: "Hangfelvétel",
+    lineHint: "Írj valamit",
+    done: "Kész",
+    version: "Verzió",
     voiceStop: "Leállítás",
     voiceRecording: "Felvétel folyamatban",
     voiceNote: "Hangjegyzet",
@@ -620,6 +639,9 @@ export const T: Record<Lang, Strings> = {
     errNetwork: "No se puede conectar al servidor. Verifica tu conexión.",
     errImageTooLarge: "La imagen es demasiado grande. El tamaño máximo es 25 MB.",
     voiceRecord: "Grabar voz",
+    lineHint: "Escribe algo",
+    done: "Listo",
+    version: "Versión",
     voiceStop: "Detener",
     voiceRecording: "Grabando",
     voiceNote: "Nota de voz",
