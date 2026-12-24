@@ -6287,7 +6287,7 @@ function TypingFx({ sparkle, combo }: { sparkle: boolean; combo: boolean }) {
           return (
             <div
               key={comboCount}
-              className='fixed bottom-5 right-6 z-[70] pointer-events-none select-none text-right'
+              className='fixed bottom-20 right-6 z-[70] pointer-events-none select-none text-right'
               style={{ animation: "combo-pop 0.14s ease-out" }}
             >
               <div style={{ color: comboColor, fontWeight: 800, fontSize: "13px", letterSpacing: "0.14em", textShadow: "0 1px 6px rgba(245,114,30,0.35)" }}>
