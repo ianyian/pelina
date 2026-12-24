@@ -39,6 +39,7 @@ import { monthsOf, SEASONS, WeatherLayer, weatherOf, type Weather } from "./weat
 import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
 import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceLinesKey, type VoiceFile, type VoiceNews } from "./voice";
+import { VideoButtons } from "./video";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -1836,7 +1837,7 @@ function AttachmentSection({
         csrf,
       );
       setAttachments(r.attachments);
-      onFiles(r.attachments.filter((a) => a.mimetype.startsWith("audio/")));
+      onFiles(r.attachments.filter((a) => /^(audio|video)\//.test(a.mimetype)));
     } catch {
       setAttachments([]);
       onFiles([]);
@@ -7857,10 +7858,11 @@ export function App() {
 
   // Stores a recording and adds its line to the page it was made on, even when
   // another page has been opened since.
-  async function saveVoice(pageId: string, file: File) {
+  async function saveVoice(pageId: string, file: File, onLine = true) {
     await uploadFileTo(file, pageId, csrf);
-    const at = recordAtRef.current?.page === pageId ? recordAtRef.current.line : null;
-    recordAtRef.current = null;
+    // A video goes to the end, and leaves the line of a recording made meanwhile alone.
+    const at = onLine && recordAtRef.current?.page === pageId ? recordAtRef.current.line : null;
+    if (onLine) recordAtRef.current = null;
     const line = { type: "paragraph", content: [{ type: "text", text: CLIP + file.name }] };
     const open = editorRef.current;
     if (open && activePageRef.current?.id === pageId) {
@@ -9312,7 +9314,7 @@ export function App() {
                     style={{ borderColor: "var(--border-color)" }}
                   />
 
-                  <div className='voice-place mb-4'>
+                  <div className='voice-place mb-4 flex flex-wrap items-center gap-2'>
                     <VoiceButton
                       key={activePage.id}
                       lang={lang}
@@ -9329,6 +9331,12 @@ export function App() {
                           editor?.isEmpty && autoTitlesRef.current.get(activePage.id) === pageTitle;
                         if (started && untouched) void handleDeletePage(activePage.id);
                       }}
+                    />
+                    <VideoButtons
+                      key={`video ${activePage.id}`}
+                      lang={lang}
+                      save={(file) => saveVoice(activePage.id, file, false)}
+                      onProblem={setToast}
                     />
                   </div>
 

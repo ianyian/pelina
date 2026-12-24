@@ -12,10 +12,10 @@ const RECORD_AS = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"];
 /** An hour stays under the 25 MB limit for one file. */
 const LONGEST = 3600;
 
-const time = (s: number) =>
+export const clockText = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function stamp(d: Date): string {
+export function stamp(d: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
 }
@@ -164,7 +164,7 @@ export function VoiceButton({
     return (
       <div className='voice-bar' role='group' aria-label={t.voiceRecording}>
         <span className='voice-dot' aria-hidden />
-        <span className='voice-time'>{time(seconds)}</span>
+        <span className='voice-time'>{clockText(seconds)}</span>
         <button className='voice-quiet' onClick={() => stop(false)}>
           {t.cancel}
         </button>
@@ -227,7 +227,7 @@ function lineStart(hint: string, label: string, record: () => void): HTMLElement
 }
 
 /** A play button first. The sound is only fetched once somebody wants to hear it. */
-function player(url: string, label: string): HTMLElement {
+function player(url: string, label: string, kind: "audio" | "video"): HTMLElement {
   const box = document.createElement("span");
   box.className = "voice-player";
   box.contentEditable = "false";
@@ -242,9 +242,10 @@ function player(url: string, label: string): HTMLElement {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(String(res.status));
-      const audio = document.createElement("audio");
+      const audio = document.createElement(kind);
+      if (audio instanceof HTMLVideoElement) audio.playsInline = true;
       audio.controls = true;
-      audio.src = URL.createObjectURL(new Blob([await res.blob()], { type: "audio/mp4" }));
+      audio.src = URL.createObjectURL(new Blob([await res.blob()], { type: `${kind}/mp4` }));
       box.replaceChildren(audio);
       // Some browsers want a second tap here. The controls are there for it.
       void audio.play().catch(() => {});
@@ -265,7 +266,7 @@ type Options = {
 };
 
 /**
- * Shows a player under each line that stands for a recording, and a record button on each empty line.
+ * Shows a player under each line that stands for a recording or a video, and a record button on each empty line.
  * The page itself is not changed.
  */
 export const VoiceLines = Extension.create<Options>({
@@ -302,7 +303,12 @@ export const VoiceLines = Extension.create<Options>({
         out.push(
           Decoration.widget(
             pos + node.nodeSize - 1,
-            () => player(`${api}/attachments/${file.id}/inline`, file.originalName),
+            () =>
+              player(
+                `${api}/attachments/${file.id}/inline`,
+                file.originalName,
+                file.mimetype.startsWith("video/") ? "video" : "audio",
+              ),
             { key: file.id, side: 1, ignoreSelection: true, stopEvent: () => true },
           ),
         );
