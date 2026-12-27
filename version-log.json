@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-28-0-0-0-12",
+    "title": "0.0.0.12: a shorter menu",
+    "summary": "Less in the menu, and names for its symbols.",
+    "bullets": [
+      "The menu no longer lists every page. Find them in the document hub.",
+      "The folded menu shows a name beside each symbol.",
+      "On a computer, only the P folds the menu.",
+      "Recent errors in the console come in pages of ten."
+    ],
+    "publishedAt": "2026-12-27T16:00:00.000Z"
+  },
+  {
     "id": "2026-12-27-0-0-0-11",
     "title": "0.0.0.11: more room, and a calendar you can click",
     "summary": "Small changes that save space and show where to write.",
