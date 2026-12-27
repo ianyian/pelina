@@ -230,7 +230,15 @@ body {
 
 /* The sidebar folded to a strip of symbols */
 @media (min-width: 768px) {
-  .side-folded { width: 64px; }
+  .side-folded { width: 64px; overflow: visible; position: relative; z-index: 40; }
+  /* The name beside a symbol, at once. */
+  .side-folded [data-tip] { position: relative; }
+  .side-folded [data-tip]:hover::after, .side-folded [data-tip]:focus-visible::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%);
+    padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-color); pointer-events: none;
+    background: var(--bg-primary); color: var(--text-primary); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+    font-size: 12.5px; font-weight: 500; line-height: 1.4; white-space: nowrap;
+  }
   .side-folded .side-wide { display: none; }
   /* Keeps its height, so that the console and the trash stay at the bottom. */
   .side-folded .side-pages { visibility: hidden; }

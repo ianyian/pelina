@@ -1,4 +1,4 @@
-# Pelina for Mac 0.0.0.11
+# Pelina for Mac 0.0.0.12
 
 Pelina is a simple notes app with to-dos, tags, voice notes and video notes. Your notes stay in sync between the Mac app and the [website](https://ianyian.github.io/pelina/).
 

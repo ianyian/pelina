@@ -75,7 +75,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.11";
+const APP_VERSION = "0.0.0.12";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -1301,114 +1301,6 @@ function TagEditor({
           <Ico.Plus /> Add tag
         </button>
       )}
-    </div>
-  );
-}
-
-// ────────────────────────────────────────────────────────────
-// Page Tree Node
-// ────────────────────────────────────────────────────────────
-
-function PageTreeNode({
-  node,
-  depth,
-  activePageId,
-  onSelect,
-  onNewChild,
-}: {
-  node: PageNode;
-  depth: number;
-  activePageId: string | null;
-  onSelect: (id: string) => void;
-  onNewChild: (id: string) => void;
-}) {
-  const t = useT();
-  const [open, setOpen] = useState(depth < 1);
-  const [hovered, setHovered] = useState(false);
-  const active = node.id === activePageId;
-  const hasKids = node.children.length > 0;
-
-  return (
-    <div>
-      <div
-        className='relative group'
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-      >
-        <button
-          onClick={() => onSelect(node.id)}
-          className='w-full flex items-center gap-0.5 rounded-[10px] py-[3px] pr-2 text-left text-sm transition-colors'
-          style={{
-            paddingLeft: `${6 + depth * 14}px`,
-            background: active
-              ? "var(--bg-active)"
-              : hovered
-                ? "var(--bg-hover)"
-                : "transparent",
-            color: "var(--text-primary)",
-            fontWeight: active ? 500 : 400,
-          }}
-        >
-          <span
-            className='w-5 h-5 flex items-center justify-center shrink-0 rounded-[3px] transition-colors'
-            style={{ color: "var(--text-muted)" }}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (hasKids) setOpen((v) => !v);
-            }}
-          >
-            {hasKids ? open ? <Ico.ChevD /> : <Ico.ChevR /> : null}
-          </span>
-          <span
-            className='w-5 h-5 flex items-center justify-center shrink-0'
-            style={{ color: "var(--text-muted)" }}
-          >
-            {node.icon ? (
-              <span className='text-sm leading-none'>{node.icon}</span>
-            ) : (
-              <Ico.Page />
-            )}
-          </span>
-          <span className='flex-1 truncate ml-0.5 leading-none py-px text-[13px]'>
-            {node.title || t.untitled}
-          </span>
-        </button>
-
-        {hovered && (
-          <div className='absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 z-10'>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onNewChild(node.id);
-                setOpen(true);
-              }}
-              aria-label={t.newPage}
-              title={t.newPage}
-              className='w-5 h-5 flex items-center justify-center rounded-[3px] transition-colors'
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--bg-active)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-            >
-              <Ico.Plus />
-            </button>
-          </div>
-        )}
-      </div>
-      {open &&
-        node.children.map((c) => (
-          <PageTreeNode
-            key={c.id}
-            node={c}
-            depth={depth + 1}
-            activePageId={activePageId}
-            onSelect={onSelect}
-            onNewChild={onNewChild}
-          />
-        ))}
     </div>
   );
 }
@@ -5003,6 +4895,10 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
   const [window, setWindow] = useState<UsageWindow>("7d");
   const [data, setData] = useState<UsageAnalytics | null>(null);
   const [errorsLog, setErrorsLog] = useState<RecentErrors | null>(null);
+  const [errorsPage, setErrorsPage] = useState(0);
+  useEffect(() => setErrorsPage(0), [window]);
+  const errorPages = Math.max(1, Math.ceil((errorsLog?.items.length ?? 0) / 10));
+  const errorsAt = Math.min(errorsPage, errorPages - 1);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   // Auto-refresh so the dashboard shows the latest data; adjustable in the UI.
@@ -5355,8 +5251,8 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
               {loading ? t.loading : "—"}
             </p>
           ) : (
-            <div className='max-h-[320px] overflow-y-auto'>
-              {errorsLog.items.map((e, i) => (
+            <div>
+              {errorsLog.items.slice(errorsAt * 10, errorsAt * 10 + 10).map((e, i) => (
                 <div
                   key={i}
                   className='grid items-center gap-2 px-3 py-1.5 text-[12px] border-b last:border-0'
@@ -5377,6 +5273,31 @@ function AnalysisPanel({ lang, isDark }: { lang: Lang; isDark: boolean }) {
             </div>
           )}
         </div>
+        {errorPages > 1 && (
+          <div className='flex items-center justify-center gap-2 mt-3 text-[12px]' style={{ color: "var(--text-muted)" }}>
+            <button
+              type='button'
+              onClick={() => setErrorsPage(errorsAt - 1)}
+              disabled={errorsAt === 0}
+              className='px-2.5 py-1 rounded-[12px] border disabled:opacity-40'
+              style={{ borderColor: "var(--border-color)" }}
+            >
+              ‹ {T[lang].prev}
+            </button>
+            <span className='tabular-nums'>
+              {T[lang].pageIndicator.replace("{n}", String(errorsAt + 1)).replace("{total}", String(errorPages))}
+            </span>
+            <button
+              type='button'
+              onClick={() => setErrorsPage(errorsAt + 1)}
+              disabled={errorsAt >= errorPages - 1}
+              className='px-2.5 py-1 rounded-[12px] border disabled:opacity-40'
+              style={{ borderColor: "var(--border-color)" }}
+            >
+              {T[lang].next} ›
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -6607,7 +6528,14 @@ export function App() {
   const [showRevisions, setShowRevisions] = useState(false);
   const [showPublish, setShowPublish] = useState(false);
   const [showVersionLog, setShowVersionLog] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
+  // Only a phone opens and closes the sidebar. On a wide screen it is always there.
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [small, setSmall] = useState(isMobileViewport);
+  useEffect(() => {
+    const change = () => setSmall(isMobileViewport());
+    window.addEventListener("resize", change);
+    return () => window.removeEventListener("resize", change);
+  }, []);
   // The P folds the sidebar to a strip of symbols, like in the Mac app. On a phone it closes it.
   const [folded, setFolded] = useState(() => localStorage.getItem("ymca_folded") === "on");
   function foldSidebar() {
@@ -8469,7 +8397,7 @@ export function App() {
             onClick={() => setSidebarOpen(false)}
           />
         )}
-        {sidebarOpen && (
+        {(sidebarOpen || !small) && (
           <aside
             className={`${folded ? "side-folded " : ""}w-[240px] shrink-0 flex flex-col border-r overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-2xl`}
             data-analytics-zone='sidebar'
@@ -8483,7 +8411,7 @@ export function App() {
               type='button'
               onClick={foldSidebar}
               className='side-fold flex items-center gap-2 px-2 py-1.5 rounded-[10px] text-[15px] font-bold text-left hover:bg-[var(--bg-hover)]'
-              title={T[lang].sidebar}
+              data-tip={T[lang].sidebar}
               aria-label={T[lang].sidebar}
               aria-expanded={!folded}
             >
@@ -8507,7 +8435,8 @@ export function App() {
                   color: "var(--on-accent)",
                   ...(showMe ? { outline: "2px solid var(--accent-text)", outlineOffset: 2 } : {}),
                 }}
-                title={T[lang].me}
+                data-tip={T[lang].me}
+                title={folded ? undefined : T[lang].me}
                 aria-label={T[lang].me}
                 aria-current={showMe ? "page" : undefined}
               >
@@ -8554,7 +8483,7 @@ export function App() {
               ].map(({ label, icon, action, kbd }) => (
                 <button
                   key={label}
-                  title={label}
+                  data-tip={label}
                   aria-label={label}
                   onClick={action}
                   className='side-row w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
@@ -8593,7 +8522,7 @@ export function App() {
               ))}
             </div>
 
-            {/* Starred pages (only when there are any), then the full page tree. */}
+            {/* Starred pages. All others are in the document hub. */}
             <div className='side-pages flex-1 min-h-0 overflow-y-auto mt-3'>
             {(() => {
               const starredPages = flattenTree(tree).filter((p) => p.isStarred);
@@ -8639,31 +8568,6 @@ export function App() {
                 </div>
               );
             })()}
-              {tree.length > 0 && (
-                <nav aria-label={T[lang].allPages}>
-                  <div
-                    className='px-3 pb-1 text-[11px] font-semibold'
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {T[lang].allPages}
-                  </div>
-                  <div className='px-1'>
-                    {tree.map((node) => (
-                      <PageTreeNode
-                        key={node.id}
-                        node={node}
-                        depth={0}
-                        activePageId={activePage?.id ?? null}
-                        onSelect={(id) => {
-                          void handleSelectPage(id);
-                          if (isMobileViewport()) setSidebarOpen(false);
-                        }}
-                        onNewChild={(id) => void handleNewPage(id)}
-                      />
-                    ))}
-                  </div>
-                </nav>
-              )}
             </div>
 
             {/* To-do calendar — days with a scheduled task get a yellow round
@@ -8705,6 +8609,8 @@ export function App() {
                     setActivePage(null);
                     if (isMobileViewport()) setSidebarOpen(false);
                   }}
+                  data-tip={AT[lang].console}
+                  aria-label={AT[lang].console}
                   className='side-row w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
                   style={{
                     color: showComa
@@ -8720,7 +8626,6 @@ export function App() {
                     !showComa &&
                     (e.currentTarget.style.background = "transparent")
                   }
-                  title={AT[lang].configManager}
                 >
                   <span
                     className='w-4 flex justify-center'
@@ -8746,7 +8651,7 @@ export function App() {
                   } else setShowTrash((v) => !v);
                 }}
                 className='side-row w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors'
-                title={T[lang].trash}
+                data-tip={T[lang].trash}
                 aria-label={T[lang].trash}
                 style={{
                   color: showTrash
@@ -8836,7 +8741,7 @@ export function App() {
           )}
           {/* Top bar */}
           <div
-            className='flex items-center justify-between px-4 py-1.5 border-b shrink-0'
+            className='flex items-center justify-between min-h-[40px] px-4 py-1.5 border-b shrink-0'
             style={{
               background: "var(--bg-primary)",
               borderColor: "var(--border-color)",
@@ -8845,7 +8750,9 @@ export function App() {
             <div className='flex items-center gap-2'>
               <button
                 onClick={() => setSidebarOpen((v) => !v)}
-                className='p-1.5 rounded-[10px] transition-colors'
+                className='md:hidden p-1.5 rounded-[10px] transition-colors'
+                title={T[lang].sidebar}
+                aria-label={T[lang].sidebar}
                 style={{ color: "var(--text-muted)" }}
                 onMouseEnter={(e) =>
                   (e.currentTarget.style.background = "var(--bg-hover)")
