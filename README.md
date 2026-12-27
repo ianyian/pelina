@@ -18,7 +18,7 @@ PostgreSQL database — and is deployed with **GitHub Pages** (web), **Render**
 
 ## 💻 Pelina for Mac
 
-**[Download Pelina.zip](https://ianyian.github.io/pelina/download/Pelina.zip)** (version 0.0.0.10, macOS 26 or later)
+**[Download Pelina.zip](https://ianyian.github.io/pelina/download/Pelina.zip)** (version 0.0.0.11, macOS 26 or later)
 
 macOS blocks the app the first time, because it is not notarized by Apple. [How to install it](MAC.md).
 

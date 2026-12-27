@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-27-0-0-0-11",
+    "title": "0.0.0.11: more room, and a calendar you can click",
+    "summary": "Small changes that save space and show where to write.",
+    "bullets": [
+      "Click a day in the calendar to see its tasks.",
+      "The menu looks like the Mac app. Click the P to fold it, and the round letter for your settings.",
+      "An empty page says where to write.",
+      "This log shows only the five newest updates."
+    ],
+    "publishedAt": "2026-12-27T15:30:00.000Z"
+  },
+  {
     "id": "2026-12-24-0-0-0-10",
     "title": "0.0.0.10: video notes, to-do pages and seasons",
     "summary": "Film or choose a video for a page, keep long to-do lists tidy and pick the season you like.",

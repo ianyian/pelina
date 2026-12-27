@@ -260,7 +260,7 @@ function player(url: string, label: string, kind: "audio" | "video"): HTMLElemen
 
 type Options = {
   api: string;
-  words: () => { hint: string; record: string };
+  words: () => { hint: string; record: string; /** Shown on an empty page. */ write: string };
   /** `line` is the id of the empty line. */
   onRecord: (line: string | null) => void;
 };
@@ -271,12 +271,12 @@ type Options = {
  */
 export const VoiceLines = Extension.create<Options>({
   name: "voiceLines",
-  addOptions: () => ({ api: "", words: () => ({ hint: "", record: "" }), onRecord: () => {} }),
+  addOptions: () => ({ api: "", words: () => ({ hint: "", record: "", write: "" }), onRecord: () => {} }),
   addProseMirrorPlugins() {
     const { api, words, onRecord } = this.options;
     const draw = (doc: Node, files: VoiceFile[], busy: boolean) => {
       const out: Decoration[] = [];
-      const { hint, record } = words();
+      const { hint, record, write } = words();
       const isEmpty = (node: Node) => node.type.name === "paragraph" && node.content.size === 0;
       // A page with nothing on it has the big button instead.
       let blank = true;
@@ -285,6 +285,10 @@ export const VoiceLines = Extension.create<Options>({
       });
       doc.forEach((node, pos) => {
         if (isEmpty(node)) {
+          // Says where to write as long as the page is empty.
+          if (blank && pos === 0) {
+            out.push(Decoration.node(0, node.nodeSize, { class: "is-empty", "data-placeholder": write }));
+          }
           if (busy || blank) return;
           const id = (node.attrs.id as string | null) ?? null;
           out.push(

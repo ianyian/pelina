@@ -86,6 +86,7 @@ type Strings = {
   topInteractions: string; recentActivities: string; graphical: string; listView: string;
   transactionMonitor: string;
   funAnimals: string; funSparkles: string; funCombo: string; funSpeed: string;
+  sidebar: string; allDates: string; nothingDay: string; me: string; account: string; themeAuto: string; moreFun: string;
   showAll: string; allDone: string; seasonAuto: string; seasons: Record<Weather, string>;
   funTitle: string; funWeather: string; themeLight: string; themeDark: string; funFish: string; funCrab: string; funSquid: string;
   funCrowd: string; funSingle: string; funFew: string; funMany: string;
@@ -130,7 +131,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "Appearance", fontSize: "Font size", signOut: "Sign out", language: "Language",
     search: "Search", newPage: "New page", home: "Home", trash: "Trash", documentHub: "Document Hub",
     untitled: "Untitled", category: "Category",
-    editorPlaceholder: "Type '/' for commands or start writing...",
+    editorPlaceholder: "Write something", sidebar: "Sidebar", me: "Me", account: "Account", themeAuto: "Auto", moreFun: "More animal and typing options", allDates: "All dates", nothingDay: "Nothing for this day.",
     addIcon: "Add icon",
     saving2: "Saving", saved: "Saved", saveError: "Error saving",
     conflictCopy: "(from this browser)", conflictKept: "This page was changed on another device too. What you wrote here is kept in a page of its own.",
@@ -220,7 +221,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "外观", fontSize: "字体大小", signOut: "退出登录", language: "语言",
     search: "搜索", newPage: "新建页面", home: "主页", trash: "回收站", documentHub: "文档中心",
     untitled: "无标题", category: "分类",
-    editorPlaceholder: "输入 '/' 使用命令或开始写作...",
+    editorPlaceholder: "写点什么", sidebar: "侧边栏", me: "我的", account: "账号", themeAuto: "自动", moreFun: "更多动物和打字效果", allDates: "所有日期", nothingDay: "这一天没有事情。",
     addIcon: "添加图标",
     saving2: "保存中", saved: "已保存", saveError: "保存出错",
     conflictCopy: "（网页写的）", conflictKept: "这页在别的设备上也改过。你在这里写的已经另存成一页。",
@@ -312,7 +313,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "Penampilan", fontSize: "Saiz fon", signOut: "Log keluar", language: "Bahasa",
     search: "Cari", newPage: "Halaman baharu", home: "Laman utama", trash: "Tong sampah", documentHub: "Pusat Dokumen",
     untitled: "Tanpa tajuk", category: "Kategori",
-    editorPlaceholder: "Taip '/' untuk arahan atau mula menulis...",
+    editorPlaceholder: "Tulis sesuatu", sidebar: "Bar sisi", me: "Saya", account: "Akaun", themeAuto: "Auto", moreFun: "Lagi pilihan haiwan dan menaip", allDates: "Semua tarikh", nothingDay: "Tiada apa-apa pada hari ini.",
     addIcon: "Tambah ikon",
     saving2: "Menyimpan", saved: "Disimpan", saveError: "Ralat menyimpan",
     conflictCopy: "(dari pelayar ini)", conflictKept: "Halaman ini turut diubah pada peranti lain. Tulisan anda di sini disimpan sebagai halaman tersendiri.",
@@ -404,7 +405,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "தோற்றம்", fontSize: "எழுத்து அளவு", signOut: "வெளியேறு", language: "மொழி",
     search: "தேடு", newPage: "புதிய பக்கம்", home: "முகப்பு", trash: "குப்பைத்தொட்டி", documentHub: "ஆவண மையம்",
     untitled: "தலைப்பற்றது", category: "வகை",
-    editorPlaceholder: "கட்டளைகளுக்கு '/' தட்டச்சு செய்யுங்கள் அல்லது எழுத தொடங்குங்கள்...",
+    editorPlaceholder: "எதையாவது எழுதுங்கள்", sidebar: "பக்கப்பட்டி", me: "நான்", account: "கணக்கு", themeAuto: "தானியங்கு", moreFun: "மேலும் விலங்கு மற்றும் தட்டச்சு விருப்பங்கள்", allDates: "எல்லா தேதிகளும்", nothingDay: "இந்த நாளில் எதுவும் இல்லை.",
     addIcon: "சின்னம் சேர்",
     saving2: "சேமிக்கிறோம்", saved: "சேமிக்கப்பட்டது", saveError: "சேமிப்பு பிழை",
     conflictCopy: "(இந்த உலாவியிலிருந்து)", conflictKept: "இந்தப் பக்கம் வேறொரு சாதனத்திலும் மாற்றப்பட்டது. நீங்கள் இங்கே எழுதியது தனிப் பக்கமாக வைக்கப்பட்டுள்ளது.",
@@ -496,7 +497,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "Erscheinungsbild", fontSize: "Schriftgröße", signOut: "Abmelden", language: "Sprache",
     search: "Suchen", newPage: "Neue Seite", home: "Startseite", trash: "Papierkorb", documentHub: "Dokumenten-Hub",
     untitled: "Ohne Titel", category: "Kategorie",
-    editorPlaceholder: "Tippe '/' für Befehle oder beginne zu schreiben...",
+    editorPlaceholder: "Etwas schreiben", sidebar: "Seitenleiste", me: "Ich", account: "Konto", themeAuto: "Auto", moreFun: "Mehr zu Tieren und Tippeffekten", allDates: "Alle Tage", nothingDay: "Nichts an diesem Tag.",
     addIcon: "Symbol hinzufügen",
     saving2: "Speichern", saved: "Gespeichert", saveError: "Fehler beim Speichern",
     conflictCopy: "(aus diesem Browser)", conflictKept: "Diese Seite wurde auch auf einem anderen Gerät geändert. Dein Text von hier steht jetzt auf einer eigenen Seite.",
@@ -588,7 +589,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "Megjelenés", fontSize: "Betűméret", signOut: "Kijelentkezés", language: "Nyelv",
     search: "Keresés", newPage: "Új oldal", home: "Főoldal", trash: "Kuka", documentHub: "Dokumentumközpont",
     untitled: "Névtelen", category: "Kategória",
-    editorPlaceholder: "Írjon '/' parancsokért vagy kezdjen el írni...",
+    editorPlaceholder: "Írj valamit", sidebar: "Oldalsáv", me: "Én", account: "Fiók", themeAuto: "Auto", moreFun: "További állat- és gépelési beállítások", allDates: "Minden nap", nothingDay: "Erre a napra nincs semmi.",
     addIcon: "Ikon hozzáadása",
     saving2: "Mentés", saved: "Mentve", saveError: "Mentési hiba",
     conflictCopy: "(ebből a böngészőből)", conflictKept: "Ez az oldal egy másik eszközön is módosult. Amit itt írtál, külön oldalra került.",
@@ -680,7 +681,7 @@ export const T: Record<Lang, Strings> = {
     appearance: "Apariencia", fontSize: "Tamaño de fuente", signOut: "Cerrar sesión", language: "Idioma",
     search: "Buscar", newPage: "Nueva página", home: "Inicio", trash: "Papelera", documentHub: "Centro de documentos",
     untitled: "Sin título", category: "Categoría",
-    editorPlaceholder: "Escribe '/' para comandos o comienza a escribir...",
+    editorPlaceholder: "Escribe algo", sidebar: "Barra lateral", me: "Yo", account: "Cuenta", themeAuto: "Auto", moreFun: "Más opciones de animales y escritura", allDates: "Todas las fechas", nothingDay: "Nada para este día.",
     addIcon: "Agregar ícono",
     saving2: "Guardando", saved: "Guardado", saveError: "Error al guardar",
     conflictCopy: "(de este navegador)", conflictKept: "Esta página también cambió en otro dispositivo. Lo que escribiste aquí se guardó en una página aparte.",

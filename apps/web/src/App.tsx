@@ -75,7 +75,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.10";
+const APP_VERSION = "0.0.0.11";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -83,6 +83,8 @@ const APP_RELEASE_DATE = "Jul 11, 2026";
 // ────────────────────────────────────────────────────────────
 
 type Theme = "light" | "dark";
+/** What the person picked. Auto follows the computer or the phone. */
+type Look = "auto" | Theme;
 type FontSize = "small" | "normal" | "large";
 
 type SessionUser = {
@@ -591,6 +593,12 @@ const Ico = {
       viewBox='0 0 24 24'
     >
       <path d='M18 6L6 18M6 6l12 12' />
+    </svg>
+  ),
+  CheckBox: () => (
+    <svg width='14' height='14' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' viewBox='0 0 24 24'>
+      <rect x='3' y='3' width='18' height='18' rx='4' />
+      <polyline points='16.5,9 10.5,15 7.5,12' />
     </svg>
   ),
   Check: () => (
@@ -1406,362 +1414,220 @@ function PageTreeNode({
 }
 
 // ────────────────────────────────────────────────────────────
-// Profile Dropdown (sidebar top)
+// Me: the account and the settings, laid out like in the Mac app
 // ────────────────────────────────────────────────────────────
 
-function ProfileDropdown({
+function MeCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className='me-card rounded-[18px] px-4 mb-3.5' style={{ background: "var(--bg-secondary)" }}>
+      {children}
+    </div>
+  );
+}
+
+function MeRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className='me-row flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-[54px] py-1.5 text-[15px]'>
+      <span>{label}</span>
+      <span className='flex flex-wrap items-center gap-1 min-w-0'>{children}</span>
+    </div>
+  );
+}
+
+function MeAction({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type='button' onClick={onClick} className='me-row w-full min-h-[54px] text-left text-[15px]'>
+      {label}
+    </button>
+  );
+}
+
+function MeChip({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type='button'
+      aria-pressed={on}
+      onClick={onClick}
+      className={`min-h-[40px] px-3 rounded-[11px] text-[14px] ${on ? "font-semibold" : "hover:bg-[var(--bg-hover)]"}`}
+      style={on ? { background: "var(--accent-fill)", color: "var(--on-accent)" } : undefined}
+    >
+      {label}
+    </button>
+  );
+}
+
+function MeSwitch({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type='button'
+      role='switch'
+      aria-checked={on}
+      aria-label={label}
+      onClick={onClick}
+      className='relative rounded-full transition-colors shrink-0'
+      style={{ width: 40, height: 22, background: on ? "var(--accent-color)" : "var(--bg-active)" }}
+    >
+      <span
+        className='absolute top-0.5 w-[18px] h-[18px] rounded-full bg-white transition-all'
+        style={{ left: on ? 20 : 2 }}
+      />
+    </button>
+  );
+}
+
+function MeView({
   user,
-  workspace,
-  theme,
+  look,
   fontSize,
   isDark,
   csrf,
   lang,
   txMonitor,
-  onThemeChange,
+  animals,
+  weather,
+  season,
+  onLook,
   onFontChange,
   onLangChange,
   onTxMonitorChange,
+  onAnimals,
+  onWeather,
+  onSeason,
   onOpenFunSettings,
+  onConsole,
+  onTrash,
   onLogout,
 }: {
   user: { id: string; email: string; displayName: string | null };
-  workspace: { name: string } | null;
-  theme: Theme;
+  look: Look;
   fontSize: FontSize;
   isDark: boolean;
   csrf: string;
   lang: Lang;
   txMonitor: boolean;
-  onThemeChange: (t: Theme) => void;
+  animals: AnimalKey[];
+  weather: boolean;
+  season: Weather | "";
+  onLook: (l: Look) => void;
   onFontChange: (f: FontSize) => void;
   onLangChange: (l: Lang) => void;
   onTxMonitorChange: (v: boolean) => void;
+  onAnimals: (v: AnimalKey[]) => void;
+  onWeather: (v: boolean) => void;
+  onSeason: (v: Weather | "") => void;
   onOpenFunSettings: () => void;
+  /** Only for an administrator. */
+  onConsole: (() => void) | null;
+  onTrash: () => void;
   onLogout: () => void;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const [showChangePw, setShowChangePw] = useState(false);
   const [showActivityInsights, setShowActivityInsights] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function close(e: MouseEvent) {
-      if (
-        ref.current &&
-        e.target instanceof Node &&
-        !ref.current.contains(e.target)
-      )
-        setOpen(false);
-    }
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  // Auto-close shortly after the mouse leaves the button+panel — the short
-  // delay (rather than closing instantly) tolerates the cursor briefly
-  // crossing the gap between the button and the panel below it. Cancelled on
-  // re-entry, and cleared on unmount so it can't fire against a stale panel.
-  function scheduleClose() {
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = setTimeout(() => setOpen(false), 350);
-  }
-  function cancelScheduledClose() {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }
-  useEffect(() => () => cancelScheduledClose(), []);
-
-  const initials = (user.displayName ?? user.email).slice(0, 2).toUpperCase();
-  const displayName = user.displayName ?? user.email.split("@")[0];
+  const looks: [Look, string][] = [["auto", t.themeAuto], ["light", t.themeLight], ["dark", t.themeDark]];
+  const zoo: [AnimalKey, string][] = [["fish", t.funFish], ["squid", t.funSquid], ["crab", t.funCrab]];
 
   return (
     <div
-      className='relative px-2 pt-2 pb-1'
-      ref={ref}
-      data-analytics-zone='profile-menu'
-      onMouseLeave={() => open && scheduleClose()}
-      onMouseEnter={cancelScheduledClose}
+      className='max-w-[720px] mx-auto px-5 pt-6 pb-24 sm:px-[32px] sm:pt-10'
+      data-analytics-zone='me'
+      style={{ color: "var(--text-primary)" }}
     >
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className='w-full flex items-center gap-2 px-2 py-2 rounded-[12px] transition-colors text-left'
-        onMouseEnter={(e) =>
-          (e.currentTarget.style.background = "var(--bg-hover)")
-        }
-        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-      >
-        {/* Avatar */}
-        <div
-          className='w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[11px] font-bold text-[var(--on-accent)]'
-          style={{ background: "var(--accent-fill)" }}
-        >
-          {initials}
-        </div>
-        <div className='flex-1 min-w-0'>
-          <p
-            className='text-[13px] font-semibold truncate leading-tight'
-            style={{ color: "var(--text-primary)" }}
+      <h1 className='text-[28px] font-bold mb-4'>{t.me}</h1>
+      <MeCard>
+        <MeRow label={t.account}>
+          <span className='text-[14px] break-all text-right' style={{ color: "var(--text-muted)" }}>
+            {user.displayName ? `${user.displayName} · ` : ""}
+            {user.email}
+          </span>
+        </MeRow>
+        <MeAction label={t.myActivity} onClick={() => setShowActivityInsights(true)} />
+        <MeAction label={t.changePassword} onClick={() => setShowChangePw(true)} />
+      </MeCard>
+      <MeCard>
+        <MeRow label={t.appearance}>
+          {looks.map(([id, label]) => (
+            <MeChip key={id} label={label} on={look === id} onClick={() => onLook(id)} />
+          ))}
+        </MeRow>
+        <MeRow label={t.fontSize}>
+          <select
+            className='me-select'
+            aria-label={t.fontSize}
+            value={fontSize}
+            onChange={(e) => onFontChange(e.target.value as FontSize)}
           >
-            {displayName}
-          </p>
-          <p
-            className='text-[11px] truncate leading-tight'
-            style={{ color: "var(--text-muted)" }}
+            {FONT_SIZES.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </MeRow>
+        <MeRow label={t.language}>
+          <select
+            className='me-select'
+            aria-label={t.language}
+            value={lang}
+            onChange={(e) => onLangChange(e.target.value as Lang)}
           >
-            {workspace?.name ?? "No workspace"}
-          </p>
-        </div>
-        <span style={{ color: "var(--text-muted)" }}>
-          <svg
-            width='11'
-            height='11'
-            fill='none'
-            stroke='currentColor'
-            strokeWidth='2.5'
-            strokeLinecap='round'
-            viewBox='0 0 24 24'
+            {LANGUAGES.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.native}
+              </option>
+            ))}
+          </select>
+        </MeRow>
+        <MeRow label={t.funAnimals}>
+          {zoo.map(([key, label]) => {
+            const on = animals.includes(key);
+            return (
+              <MeChip
+                key={key}
+                label={label}
+                on={on}
+                onClick={() => onAnimals(on ? animals.filter((x) => x !== key) : [...animals, key])}
+              />
+            );
+          })}
+        </MeRow>
+        <MeRow label={t.funWeather}>
+          <select
+            className='me-select mr-2'
+            aria-label={t.funWeather}
+            value={season}
+            onChange={(e) => {
+              onSeason(e.target.value as Weather | "");
+              onWeather(true);
+            }}
           >
-            <path d='m6 9 6 6 6-6' />
-          </svg>
-        </span>
-      </button>
-
-      {open && (
-        <div
-          className='absolute left-2 right-2 top-full mt-0.5 rounded-2xl shadow-2xl border z-50 overflow-hidden'
-          style={{
-            background: "var(--bg-primary)",
-            borderColor: "var(--border-color)",
-          }}
-        >
-          {/* User info header */}
-          <div
-            className='px-3 py-2.5 border-b'
-            style={{ borderColor: "var(--border-color)" }}
-          >
-            <p
-              className='text-[12px] font-semibold'
-              style={{ color: "var(--text-primary)" }}
-            >
-              {displayName}
-            </p>
-            <p
-              className='text-[11px] truncate'
-              style={{ color: "var(--text-muted)" }}
-            >
-              {user.email}
-            </p>
-          </div>
-
-          {/* Theme */}
-          <div className='px-3 pt-2 pb-1'>
-            <p
-              className='text-[11px] font-semibold mb-1.5'
-              style={{ color: "var(--text-muted)" }}
-            >
-              <span className='flex items-center gap-1'>
-                <Ico.Settings /> {t.appearance}
-              </span>
-            </p>
-            <div className='grid grid-cols-2 gap-1 mb-2'>
-              {THEMES.map((th) => (
-                <button
-                  key={th.id}
-                  onClick={() => onThemeChange(th.id)}
-                  className='flex items-center gap-2 px-2 py-1.5 rounded-[12px] text-[12px] text-left transition-colors'
-                  style={{
-                    background:
-                      theme === th.id ? "var(--bg-active)" : "transparent",
-                    color:
-                      theme === th.id
-                        ? "var(--accent-text)"
-                        : "var(--text-primary)",
-                    border:
-                      theme === th.id
-                        ? "1px solid var(--accent-color)"
-                        : "1px solid transparent",
-                  }}
-                >
-                  <span
-                    className='w-3.5 h-3.5 rounded-full border shrink-0'
-                    style={{
-                      background: th.dot,
-                      borderColor: "var(--border-color)",
-                    }}
-                  />
-                  {th.id === "dark" ? t.themeDark : t.themeLight}
-                  {theme === th.id && (
-                    <span className='ml-auto'>
-                      <Ico.Check />
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            <div className='space-y-2 mb-1'>
-              <label className='flex items-center justify-between gap-2'>
-                <span
-                  className='text-[11px] font-semibold shrink-0'
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {t.fontSize}
-                </span>
-                <select
-                  value={fontSize}
-                  onChange={(e) => onFontChange(e.target.value as FontSize)}
-                  className='min-w-0 flex-1 max-w-[150px] rounded-[12px] border px-2 py-1.5 text-[11px] outline-none'
-                  style={{
-                    background: "var(--bg-secondary)",
-                    color: "var(--text-primary)",
-                    borderColor: "var(--border-color)",
-                  }}
-                >
-                  {FONT_SIZES.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className='flex items-center justify-between gap-2'>
-                <span
-                  className='text-[11px] font-semibold shrink-0'
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {t.language}
-                </span>
-                <select
-                  value={lang}
-                  onChange={(e) => onLangChange(e.target.value as Lang)}
-                  className='min-w-0 flex-1 max-w-[150px] rounded-[12px] border px-2 py-1.5 text-[11px] outline-none'
-                  style={{
-                    background: "var(--bg-secondary)",
-                    color: "var(--text-primary)",
-                    borderColor: "var(--border-color)",
-                  }}
-                >
-                  {LANGUAGES.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.native}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className='flex items-center justify-between gap-2 cursor-pointer'>
-                <span
-                  className='text-[11px] font-semibold shrink-0'
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {t.transactionMonitor}
-                </span>
-                <button
-                  type='button'
-                  role='switch'
-                  aria-checked={txMonitor}
-                  onClick={() => onTxMonitorChange(!txMonitor)}
-                  className='relative w-9 h-5 rounded-full transition-colors shrink-0'
-                  style={{ background: txMonitor ? "var(--accent-color)" : "var(--bg-active)" }}
-                >
-                  <span
-                    className='absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all'
-                    style={{ left: txMonitor ? "18px" : "2px" }}
-                  />
-                </button>
-              </label>
-
-              {/* Fun & animation opens its own roomy settings panel. */}
-              <button
-                type='button'
-                onClick={onOpenFunSettings}
-                className='flex items-center justify-between gap-2 w-full rounded-[12px] px-2 py-1.5 -mx-1 transition-colors hover:bg-[var(--bg-hover)]'
-              >
-                <span className='flex items-center gap-2 text-[12px] font-medium' style={{ color: "var(--text-primary)" }}>
-                  <span className='flex scale-[0.62] -my-1 -ml-1'>
-                    <AnimalSprite type='fish' px={CRITTER_BASE} />
-                  </span>
-                  {t.funTitle}
-                </span>
-                <span className='text-[13px]' style={{ color: "var(--text-muted)" }}>
-                  ›
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div
-            className='border-t px-2 py-1.5'
-            style={{ borderColor: "var(--border-color)" }}
-          >
-            <button
-              onClick={() => {
-                setOpen(false);
-                setShowActivityInsights(true);
-              }}
-              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[12px] text-[13px] transition-colors'
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--bg-hover)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-            >
-              <Ico.Clock />
-              <span>{t.myActivity}</span>
-            </button>
-            <button
-              onClick={() => {
-                setOpen(false);
-                setShowChangePw(true);
-              }}
-              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[12px] text-[13px] transition-colors'
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--bg-hover)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-            >
-              <Ico.Settings />
-              <span>{t.changePassword}</span>
-            </button>
-            <button
-              onClick={() => {
-                setOpen(false);
-                onLogout();
-              }}
-              className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[12px] text-[13px] transition-colors'
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--bg-hover)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-            >
-              <Ico.X />
-              <span>{t.signOut}</span>
-            </button>
-          </div>
-        </div>
-      )}
-      {showChangePw && (
-        <ChangePasswordModal
-          csrf={csrf}
-          onClose={() => setShowChangePw(false)}
-        />
-      )}
+            <option value=''>{t.seasonAuto}</option>
+            {SEASONS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t.seasons[kind]} ({monthsOf(kind, lang)})
+              </option>
+            ))}
+          </select>
+          <MeSwitch label={t.funWeather} on={weather} onClick={() => onWeather(!weather)} />
+        </MeRow>
+        <MeAction label={t.moreFun} onClick={onOpenFunSettings} />
+      </MeCard>
+      <MeCard>
+        <MeRow label={t.transactionMonitor}>
+          <MeSwitch label={t.transactionMonitor} on={txMonitor} onClick={() => onTxMonitorChange(!txMonitor)} />
+        </MeRow>
+      </MeCard>
+      <MeCard>
+        {onConsole && <MeAction label={AT[lang].console} onClick={onConsole} />}
+        <MeAction label={t.trash} onClick={onTrash} />
+      </MeCard>
+      <MeCard>
+        <MeAction label={t.signOut} onClick={onLogout} />
+      </MeCard>
+      <p className='text-center text-[12px]' style={{ color: "var(--text-muted)" }}>
+        {t.version} {APP_VERSION}
+      </p>
+      {showChangePw && <ChangePasswordModal csrf={csrf} onClose={() => setShowChangePw(false)} />}
       {showActivityInsights && (
         <ProfileActivityDrawer
           onClose={() => setShowActivityInsights(false)}
@@ -2444,8 +2310,15 @@ function TodoView({
   items,
   loading,
   update,
+  day,
+  lang,
+  onAllDays,
   onBack,
 }: {
+  lang: Lang;
+  /** Only the tasks of this day, or all of them. */
+  day: string | null;
+  onAllDays: () => void;
   onBack: () => void;
   items: TodoItemT[];
   loading: boolean;
@@ -2475,6 +2348,7 @@ function TodoView({
           text,
           done: false,
           createdAt: new Date().toISOString(),
+          ...(day ? { dueDate: day } : {}),
         },
       ],
       { immediate: true },
@@ -2484,13 +2358,14 @@ function TodoView({
     setPageNum(Math.floor(listed.length / TODOS_PER_PAGE));
   };
 
-  const remaining = items.filter((i) => !i.done).length;
 
   // Finished tasks are only hidden, never deleted.
   const t = useT();
   const [showAll, setShowAll] = useState(() => localStorage.getItem("ymca_todo_all") === "on");
   const [pageNum, setPageNum] = useState(0);
-  const listed = showAll ? items : items.filter((i) => !i.done);
+  const ofDay = day ? items.filter((i) => i.dueDate === day) : items;
+  const listed = showAll ? ofDay : ofDay.filter((i) => !i.done);
+  useEffect(() => setPageNum(0), [day]);
   const pages = Math.max(1, Math.ceil(listed.length / TODOS_PER_PAGE));
   const page = Math.min(pageNum, pages - 1);
   const shown = listed.slice(page * TODOS_PER_PAGE, (page + 1) * TODOS_PER_PAGE);
@@ -2523,10 +2398,25 @@ function TodoView({
         </div>
         {items.length > 0 && (
           <span className='text-[12px]' style={{ color: "var(--text-muted)" }}>
-            {remaining} left
+            {ofDay.filter((i) => !i.done).length} left
           </span>
         )}
       </div>
+
+      {day && (
+        <button
+          type='button'
+          onClick={onAllDays}
+          className='flex items-center gap-2 mb-4 min-h-[36px] px-3 rounded-full text-[13px] font-semibold'
+          style={{ background: "rgba(245,197,24,0.25)", color: "var(--text-primary)" }}
+          title={t.allDates}
+          aria-label={`${day}, ${t.allDates}`}
+        >
+          <Ico.Calendar />
+          {new Date(`${day}T00:00:00`).toLocaleDateString(lang, { year: "numeric", month: "long", day: "numeric", weekday: "short" })}
+          <span aria-hidden>✕</span>
+        </button>
+      )}
 
       <div className='flex gap-2 mb-4'>
         <AutoGrowText
@@ -2584,9 +2474,9 @@ function TodoView({
         <p className='text-sm' style={{ color: "var(--text-muted)" }}>
           Loading…
         </p>
-      ) : items.length > 0 && listed.length === 0 ? (
+      ) : (items.length > 0 || day) && listed.length === 0 ? (
         <p className='text-sm text-center py-10' style={{ color: "var(--text-muted)" }}>
-          {t.allDone}
+          {ofDay.length ? t.allDone : t.nothingDay}
         </p>
       ) : items.length === 0 ? (
         <p
@@ -2837,12 +2727,17 @@ function TodoView({
 // listing the tasks booked for that day.
 // ────────────────────────────────────────────────────────────
 
-const TODO_CAL_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-function TodoCalendar({ items }: { items: TodoItemT[] }) {
+function TodoCalendar({
+  items,
+  lang,
+  picked,
+  onPick,
+}: {
+  lang: Lang;
+  items: TodoItemT[];
+  picked: string | null;
+  onPick: (day: string) => void;
+}) {
   const [offset, setOffset] = useState(0); // months relative to the current one
   const [hoverKey, setHoverKey] = useState<string | null>(null);
 
@@ -2878,10 +2773,10 @@ function TodoCalendar({ items }: { items: TodoItemT[] }) {
     <div className='px-3 py-2'>
       <div className='flex items-center justify-between mb-1.5'>
         <span
-          className='text-[11px] font-semibold uppercase tracking-wide'
+          className='text-[12px] font-semibold'
           style={{ color: "var(--text-muted)" }}
         >
-          {TODO_CAL_MONTHS[month]} {year}
+          {view.toLocaleDateString(lang, { year: "numeric", month: "long" })}
         </span>
         <span className='flex items-center gap-0.5'>
           <button
@@ -2903,7 +2798,7 @@ function TodoCalendar({ items }: { items: TodoItemT[] }) {
         </span>
       </div>
       <div className='grid grid-cols-7 gap-y-0.5 text-center'>
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+        {Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(lang, { weekday: "narrow" })).map((d, i) => (
           <span key={i} className='text-[9px] font-medium' style={{ color: "var(--text-muted)", opacity: 0.7 }}>
             {d}
           </span>
@@ -2915,23 +2810,28 @@ function TodoCalendar({ items }: { items: TodoItemT[] }) {
           const isToday = key === todayKey;
           return (
             <span key={key} className='relative flex justify-center'>
-              <span
+              <button
+                type='button'
+                onClick={() => onPick(key)}
                 onMouseEnter={() => booked && setHoverKey(key)}
                 onMouseLeave={() => setHoverKey(null)}
-                className='w-[22px] h-[22px] rounded-full flex items-center justify-center text-[10px] tabular-nums'
-                style={
-                  booked
-                    ? { background: "#f5c518", color: "#3a2f00", fontWeight: 700, cursor: "default" }
+                aria-label={[key, ...(booked ?? []).map((it) => it.text)].join(", ")}
+                aria-pressed={picked === key}
+                className='w-[22px] h-[22px] rounded-full flex items-center justify-center text-[10px] tabular-nums hover:ring-1 hover:ring-[var(--accent-color)]'
+                style={{
+                  ...(picked === key ? { outline: "2px solid var(--accent-color)", outlineOffset: 1 } : {}),
+                  ...(booked
+                    ? { background: "#f5c518", color: "#3a2f00", fontWeight: 700 }
                     : isToday
                       ? { border: "1px solid var(--accent-color)", color: "var(--accent-text)", fontWeight: 600 }
-                      : { color: "var(--text-primary)" }
-                }
+                      : { color: "var(--text-primary)" }),
+                }}
               >
                 {day}
-              </span>
+              </button>
               {booked && hoverKey === key && (
                 <div
-                  className='absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-[170px] rounded-[14px] border shadow-xl px-2.5 py-2 z-50 pointer-events-none text-left'
+                  className={`absolute bottom-full mb-1.5 w-[170px] rounded-[14px] border shadow-xl px-2.5 py-2 z-50 pointer-events-none text-left ${i % 7 < 3 ? "left-0" : i % 7 > 3 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
                   style={{ background: "var(--bg-primary)", borderColor: "var(--border-color)" }}
                 >
                   <div className='text-[10px] font-semibold mb-1' style={{ color: "var(--text-muted)" }}>
@@ -3763,7 +3663,8 @@ function VersionLogDrawer({
             No version log entries yet.
           </p>
         )}
-        {entries.map((entry) => (
+        {/* Only the newest ones. The file keeps them all. */}
+        {entries.slice(0, 5).map((entry) => (
           <div
             key={entry.id}
             className='px-4 py-3 border-b last:border-0'
@@ -6459,7 +6360,7 @@ function TransactionMonitor() {
     <div className='px-2 pt-1.5'>
       <div className='flex items-center justify-between mb-1 px-1'>
         <span
-          className='text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5'
+          className='text-[11px] font-semibold flex items-center gap-1.5'
           style={{ color: "var(--text-muted)" }}
         >
           {t.transactionMonitor}
@@ -6516,13 +6417,20 @@ function TransactionMonitor() {
 }
 
 export function App() {
-  const [theme, setTheme] = useState<Theme>(
-    () => {
-      const saved = localStorage.getItem("ymca_theme");
-      if (saved) return saved === "dark" || saved === "vscode" ? "dark" : "light";
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    },
+  const [look, setLook] = useState<Look>(() => {
+    const saved = localStorage.getItem("ymca_theme");
+    return saved === "vscode" ? "dark" : saved === "dark" || saved === "light" ? saved : "auto";
+  });
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const change = () => setSystemDark(media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  const theme: Theme = look === "auto" ? (systemDark ? "dark" : "light") : look;
   const [fontSize, setFontSize] = useState<FontSize>(
     () => (localStorage.getItem("ymca_fs") as FontSize) ?? "normal",
   );
@@ -6593,8 +6501,8 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("ymca_theme", theme);
-  }, [theme]);
+    localStorage.setItem("ymca_theme", look);
+  }, [theme, look]);
 
   useEffect(() => {
     localStorage.setItem("ymca_txmonitor", txMonitor ? "on" : "off");
@@ -6677,15 +6585,36 @@ export function App() {
   >("idle");
   const [showTrash, setShowTrash] = useState(false);
   const [showTodo, setShowTodo] = useState(false);
+  // The day picked in the calendar, or none for the whole list.
+  const [todoDay, setTodoDay] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   // CoMa (Configuration Manager) view — admin only. When true, the main content
   // area shows the admin panel instead of the document hub / editor.
   const [showComa, setShowComa] = useState(false);
+  const [showMe, setShowMe] = useState(false);
+  // Whatever else opens takes the place of Me.
+  useEffect(() => {
+    if (activePage || showComa || showTodo) setShowMe(false);
+  }, [activePage, showComa, showTodo]);
+  function openMe() {
+    setShowMe(true);
+    setShowComa(false);
+    setShowTodo(false);
+    setActivePage(null);
+    if (isMobileViewport()) setSidebarOpen(false);
+  }
   const isAdmin = user?.appRoleKey === "admin";
   const [showRevisions, setShowRevisions] = useState(false);
   const [showPublish, setShowPublish] = useState(false);
   const [showVersionLog, setShowVersionLog] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
+  // The P folds the sidebar to a strip of symbols, like in the Mac app. On a phone it closes it.
+  const [folded, setFolded] = useState(() => localStorage.getItem("ymca_folded") === "on");
+  function foldSidebar() {
+    if (isMobileViewport()) return setSidebarOpen(false);
+    localStorage.setItem("ymca_folded", folded ? "off" : "on");
+    setFolded(!folded);
+  }
   const [publicLink, setPublicLink] = useState("");
   // Goes up with each recording, so the list of files is read again.
   const [voiceCount, setVoiceCount] = useState(0);
@@ -7221,7 +7150,7 @@ export function App() {
   }, [flushTodoSave]);
 
   // Whether the landing page (document hub) is the visible surface right now.
-  const onHome = !activePage && !showComa && !showTodo;
+  const onHome = !activePage && !showComa && !showTodo && !showMe;
 
   useEffect(() => {
     if (!user) {
@@ -7785,7 +7714,7 @@ export function App() {
       SlashCommand,
       VoiceLines.configure({
         api: API,
-        words: () => ({ hint: T[langRef.current].lineHint, record: T[langRef.current].voiceRecord }),
+        words: () => ({ hint: T[langRef.current].lineHint, record: T[langRef.current].voiceRecord, write: T[langRef.current].editorPlaceholder }),
         onRecord: (line) => {
           const page = activePageRef.current;
           if (!page) return;
@@ -8542,14 +8471,22 @@ export function App() {
         )}
         {sidebarOpen && (
           <aside
-            className='w-[240px] shrink-0 flex flex-col border-r overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-2xl'
+            className={`${folded ? "side-folded " : ""}w-[240px] shrink-0 flex flex-col border-r overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-2xl`}
             data-analytics-zone='sidebar'
             style={{
               background: "var(--bg-secondary)",
               borderColor: "var(--border-color)",
             }}
           >
-            <div className='flex items-center gap-2 px-3 pt-3 pb-1 text-[15px] font-bold'>
+            <div className='side-head shrink-0 flex items-center justify-between px-1 pt-1.5 pb-1 pr-3'>
+            <button
+              type='button'
+              onClick={foldSidebar}
+              className='side-fold flex items-center gap-2 px-2 py-1.5 rounded-[10px] text-[15px] font-bold text-left hover:bg-[var(--bg-hover)]'
+              title={T[lang].sidebar}
+              aria-label={T[lang].sidebar}
+              aria-expanded={!folded}
+            >
               <img
                 src={`${import.meta.env.BASE_URL}${isDark ? "icon-dark" : "icon"}.svg`}
                 alt=''
@@ -8558,33 +8495,34 @@ export function App() {
                 className='rounded-[8px] border'
                 style={{ borderColor: "var(--border-color)" }}
               />
-              Pelina
+              <span className='side-wide'>Pelina</span>
+            </button>
+              {/* The circle with the first letter opens Me. */}
+              <button
+                type='button'
+                onClick={openMe}
+                className='side-me w-[30px] h-[30px] shrink-0 rounded-full text-[14px] font-bold'
+                style={{
+                  background: "var(--accent-fill)",
+                  color: "var(--on-accent)",
+                  ...(showMe ? { outline: "2px solid var(--accent-text)", outlineOffset: 2 } : {}),
+                }}
+                title={T[lang].me}
+                aria-label={T[lang].me}
+                aria-current={showMe ? "page" : undefined}
+              >
+                {(user.displayName ?? user.email).slice(0, 1).toUpperCase()}
+              </button>
             </div>
-            {/* Profile at top */}
-            <ProfileDropdown
-              user={user}
-              workspace={activeWs}
-              theme={theme}
-              fontSize={fontSize}
-              isDark={isDark}
-              csrf={csrf}
-              lang={lang}
-              txMonitor={txMonitor}
-              onThemeChange={setTheme}
-              onFontChange={setFontSize}
-              onLangChange={handleLangChange}
-              onTxMonitorChange={setTxMonitor}
-              onOpenFunSettings={() => setFunOpen(true)}
-              onLogout={handleLogout}
-            />
 
             {/* Nav */}
-            <div className='px-1 mt-1 space-y-px'>
+            <div className='side-nav px-1 mt-1 space-y-px'>
               {[
                 {
                   label: T[lang].home,
                   icon: <Ico.Grid />,
                   action: () => {
+                    setShowMe(false);
                     setShowComa(false);
                     setShowTodo(false);
                     setActivePage(null);
@@ -8604,8 +8542,9 @@ export function App() {
                 },
                 {
                   label: T[lang].todo,
-                  icon: <Ico.Check />,
+                  icon: <Ico.CheckBox />,
                   action: () => {
+                    setTodoDay(null);
                     setShowTodo(true);
                     setShowComa(false);
                     setActivePage(null);
@@ -8615,8 +8554,10 @@ export function App() {
               ].map(({ label, icon, action, kbd }) => (
                 <button
                   key={label}
+                  title={label}
+                  aria-label={label}
                   onClick={action}
-                  className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
+                  className='side-row w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
                   style={{
                     color: "var(--text-primary)",
                     background: "transparent",
@@ -8634,12 +8575,12 @@ export function App() {
                   >
                     {icon}
                   </span>
-                  <span className='flex-1'>
+                  <span className='side-wide flex-1'>
                     {label}
                   </span>
                   {kbd && (
                     <kbd
-                      className='text-[10px] px-1.5 py-0.5 rounded'
+                      className='side-wide text-[10px] px-1.5 py-0.5 rounded'
                       style={{
                         background: "var(--bg-active)",
                         color: "var(--text-muted)",
@@ -8653,17 +8594,17 @@ export function App() {
             </div>
 
             {/* Starred pages (only when there are any), then the full page tree. */}
-            <div className='flex-1 min-h-0 overflow-y-auto mt-3'>
+            <div className='side-pages flex-1 min-h-0 overflow-y-auto mt-3'>
             {(() => {
               const starredPages = flattenTree(tree).filter((p) => p.isStarred);
               if (starredPages.length === 0) return null;
               return (
                 <div className='mb-3'>
                   <div
-                    className='px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5'
+                    className='px-3 pb-1 text-[11px] font-semibold flex items-center gap-1.5'
                     style={{ color: "var(--text-muted)" }}
                   >
-                    <Ico.Star filled />
+                    <span aria-hidden>★</span>
                     {T[lang].starred}
                   </div>
                   <div className='px-1 space-y-px'>
@@ -8701,7 +8642,7 @@ export function App() {
               {tree.length > 0 && (
                 <nav aria-label={T[lang].allPages}>
                   <div
-                    className='px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider'
+                    className='px-3 pb-1 text-[11px] font-semibold'
                     style={{ color: "var(--text-muted)" }}
                   >
                     {T[lang].allPages}
@@ -8727,14 +8668,25 @@ export function App() {
 
             {/* To-do calendar — days with a scheduled task get a yellow round
                 highlight; hover shows the tasks booked for that day. */}
-            <div className='border-t pb-1' style={{ borderColor: "var(--border-color)" }}>
-              <TodoCalendar items={todoItems} />
+            <div className='side-wide border-t pb-1' style={{ borderColor: "var(--border-color)" }}>
+              <TodoCalendar
+                items={todoItems}
+                lang={lang}
+                picked={showTodo && !activePage && !showComa ? todoDay : null}
+                onPick={(day) => {
+                  setTodoDay(day);
+                  setShowTodo(true);
+                  setShowComa(false);
+                  setActivePage(null);
+                  if (isMobileViewport()) setSidebarOpen(false);
+                }}
+              />
             </div>
 
             {/* Live transaction monitor — its own separated block above the
                 Console / Trash controls. Toggled in personal settings. */}
             {txMonitor && (
-              <div className='border-t pb-1' style={{ borderColor: "var(--border-color)" }}>
+              <div className='side-wide border-t pb-1' style={{ borderColor: "var(--border-color)" }}>
                 <TransactionMonitor />
               </div>
             )}
@@ -8753,7 +8705,7 @@ export function App() {
                     setActivePage(null);
                     if (isMobileViewport()) setSidebarOpen(false);
                   }}
-                  className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
+                  className='side-row w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors text-left'
                   style={{
                     color: showComa
                       ? "var(--accent-text)"
@@ -8780,14 +8732,22 @@ export function App() {
                   >
                     <Ico.Settings />
                   </span>
-                  <span className='flex-1'>{AT[lang].console}</span>
+                  <span className='side-wide flex-1'>{AT[lang].console}</span>
                 </button>
               )}
 
               {/* Trash */}
               <button
-                onClick={() => setShowTrash((v) => !v)}
-                className='w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors'
+                onClick={() => {
+                  // The list needs the whole sidebar.
+                  if (folded && !isMobileViewport()) {
+                    foldSidebar();
+                    setShowTrash(true);
+                  } else setShowTrash((v) => !v);
+                }}
+                className='side-row w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[10px] text-[13px] transition-colors'
+                title={T[lang].trash}
+                aria-label={T[lang].trash}
                 style={{
                   color: showTrash
                     ? "var(--text-primary)"
@@ -8806,10 +8766,10 @@ export function App() {
                 <span className='w-4 flex justify-center'>
                   <Ico.Trash />
                 </span>
-                <span className='flex-1 text-left'>{T[lang].trash}</span>
+                <span className='side-wide flex-1 text-left'>{T[lang].trash}</span>
                 {trash.length > 0 && (
                   <span
-                    className='text-[10px] px-1.5 py-0.5 rounded-full'
+                    className='side-wide text-[10px] px-1.5 py-0.5 rounded-full'
                     style={{
                       background: "var(--bg-active)",
                       color: "var(--text-muted)",
@@ -8820,7 +8780,7 @@ export function App() {
                 )}
               </button>
               {showTrash && (
-                <div className='ml-1 space-y-px'>
+                <div className='side-wide ml-1 space-y-px'>
                   {trash.length === 0 && (
                     <p
                       className='text-[11px] px-2.5 py-1.5'
@@ -8860,8 +8820,9 @@ export function App() {
                   ))}
                 </div>
               )}
-              <p className='px-2.5 pt-1 text-[11px] tabular-nums' style={{ color: "var(--text-muted)" }}>
-                {T[lang].version} {APP_VERSION}
+              <p className='side-version px-2.5 pt-1 text-[11px] tabular-nums' style={{ color: "var(--text-muted)" }}>
+                <span className='side-wide'>{T[lang].version} </span>
+                {APP_VERSION}
               </p>
             </div>
           </aside>
@@ -9179,11 +9140,40 @@ export function App() {
 
               {/* ─── To-do (personal scratchpad) ─── */}
               {showTodo && !activePage && !showComa && (
-                <TodoView items={todoItems} loading={todoLoading} update={updateTodoItems} onBack={() => setShowTodo(false)} />
+                <TodoView items={todoItems} loading={todoLoading} update={updateTodoItems} day={todoDay} lang={lang} onAllDays={() => setTodoDay(null)} onBack={() => setShowTodo(false)} />
               )}
 
               {/* ─── Home / Document Hub ─── */}
-              {!activePage && !showComa && !showTodo && (
+              {!activePage && !showComa && !showTodo && showMe && (
+                <MeView
+                  user={user}
+                  look={look}
+                  fontSize={fontSize}
+                  isDark={isDark}
+                  csrf={csrf}
+                  lang={lang}
+                  txMonitor={txMonitor}
+                  animals={animals}
+                  weather={weather}
+                  season={season}
+                  onLook={setLook}
+                  onFontChange={setFontSize}
+                  onLangChange={handleLangChange}
+                  onTxMonitorChange={setTxMonitor}
+                  onAnimals={setAnimals}
+                  onWeather={setWeather}
+                  onSeason={setSeason}
+                  onOpenFunSettings={() => setFunOpen(true)}
+                  onConsole={isAdmin ? () => setShowComa(true) : null}
+                  onTrash={() => {
+                    setSidebarOpen(true);
+                    if (folded) foldSidebar();
+                    setShowTrash(true);
+                  }}
+                  onLogout={handleLogout}
+                />
+              )}
+              {onHome && (
                 <DocumentHub
                   tree={tree}
                   isDark={isDark}
@@ -9192,6 +9182,7 @@ export function App() {
                   onNewPage={() => void handleNewPage()}
                   onRecord={() => void handleNewPage(undefined, true)}
                   onOpenTodo={() => {
+                    setTodoDay(null);
                     setShowTodo(true);
                     setShowComa(false);
                     setActivePage(null);
@@ -9365,18 +9356,7 @@ export function App() {
                   <div
                     className='notion-editor'
                     onClick={() => editor?.commands.focus()}
-                    data-placeholder={T[lang].editorPlaceholder}
                     data-analytics-zone='editor'
-                    ref={(el) => {
-                      // Propagate placeholder to first paragraph for CSS attr()
-                      if (el) {
-                        const p = el.querySelector(
-                          "p.is-empty",
-                        ) as HTMLElement | null;
-                        if (p)
-                          p.dataset.placeholder = T[lang].editorPlaceholder;
-                      }
-                    }}
                   >
                     <EditorContent editor={editor} />
                   </div>
