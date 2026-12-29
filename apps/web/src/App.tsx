@@ -78,7 +78,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.13";
+const APP_VERSION = "0.0.0.14";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -8524,9 +8524,7 @@ export function App() {
               lang={lang}
               modules={modules}
               docsLabel={T[lang].documentHub}
-              pageTitles={flattenTree(tree)
-                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-                .map((p) => p.title || T[lang].untitled)}
+              pageCount={flattenTree(tree).length}
               onChange={changeModules}
               onGo={openModule}
             />

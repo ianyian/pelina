@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-29-0-0-0-14",
+    "title": "0.0.0.14: smaller squares on the home page",
+    "summary": "The home page takes less room.",
+    "bullets": [
+      "Modules show their name and address only, without a preview."
+    ],
+    "publishedAt": "2026-12-29T13:50:00.000Z"
+  },
+  {
     "id": "2026-12-29-0-0-0-13",
     "title": "0.0.0.13: a home for your modules",
     "summary": "Pelina now has a home page with squares: the document hub and your own website boards.",

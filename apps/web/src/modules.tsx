@@ -152,25 +152,12 @@ const PATHS = {
   right: "m10 6 6 6-6 6",
   out: "M8 6h10v10M18 6 6 18",
   close: "M6 6l12 12M18 6 6 18",
-  doc: "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5",
 };
 function Icon({ name, size = 18 }: { name: keyof typeof PATHS; size?: number }) {
   return (
     <svg width={size} height={size} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
       <path d={PATHS[name]} />
     </svg>
-  );
-}
-
-/** A small drawing of a website. */
-function Sketch() {
-  return (
-    <span className='mod-sketch' aria-hidden='true'>
-      <i className='lead' />
-      <i className='pic' />
-      <i style={{ width: "80%" }} />
-      <i style={{ width: "55%" }} />
-    </span>
   );
 }
 
@@ -222,9 +209,9 @@ export function ModuleBar({
 // ── Home: a square for each module, and the templates below a line ──
 
 export function ModuleHome({
-  lang, modules, docsLabel, pageTitles, onChange, onGo,
+  lang, modules, docsLabel, pageCount, onChange, onGo,
 }: {
-  lang: Lang; modules: Modules; docsLabel: string; pageTitles: string[];
+  lang: Lang; modules: Modules; docsLabel: string; pageCount: number;
   onChange: (modules: Modules) => void; onGo: (view: string) => void;
 }) {
   const w = W[lang];
@@ -273,12 +260,11 @@ export function ModuleHome({
         <Icon name='star' size={20} />
       </button>
     ) : null;
-  const square = (id: string, name: string, under: string, color: string, peek: ReactNode, tools?: ReactNode) => (
+  const square = (id: string, name: string, under: string, color: string, tools?: ReactNode) => (
     <div className='mod-tile' key={id} style={colored(color)}>
       <button type='button' className='mod-face' onClick={() => onGo(id)}>
         <b>{name}</b>
         <span className='mod-under'>{under}</span>
-        <span className='mod-peek'>{peek}</span>
       </button>
       {star(id, name)}
       {tools}
@@ -295,27 +281,13 @@ export function ModuleHome({
       </div>
       {arranging && <p className='mod-quiet'>{w.arrangeHint}</p>}
       <div className='mod-tiles'>
-        {square(
-          DOCS,
-          docsLabel,
-          say(w.pages, pageTitles.length),
-          "var(--accent-fill)",
-          <span className='mod-sketch list' aria-hidden='true'>
-            {pageTitles.slice(0, 4).map((title, i) => (
-              <span key={i}>
-                <Icon name='doc' size={15} />
-                {title}
-              </span>
-            ))}
-          </span>,
-        )}
+        {square(DOCS, docsLabel, say(w.pages, pageCount), "var(--accent-fill)")}
         {boards.map((b, i) =>
           square(
             b.id,
             b.name,
             b.url,
             COLORS[b.color % COLORS.length]!,
-            <Sketch />,
             arranging && (
               <div className='mod-tools'>
                 <button type='button' disabled={i === 0} aria-label={say(w.earlier, b.name)} onClick={() => move(i, -1)}>
@@ -341,7 +313,7 @@ export function ModuleHome({
         <div className='mod-tile'>
           <button type='button' className='mod-face mod-add' onClick={() => setAdding(true)}>
             <span className='mod-plus'>
-              <Icon name='plus' size={26} />
+              <Icon name='plus' size={24} />
             </span>
             <strong>{w.addBoard}</strong>
           </button>
@@ -350,9 +322,11 @@ export function ModuleHome({
       <hr />
       <h2>{w.templates}</h2>
       <button type='button' className='mod-template' onClick={() => setAdding(true)}>
-        <Sketch />
-        <strong>{w.website}</strong>
-        <span className='mod-quiet'>{w.websiteHint}</span>
+        <Icon name='web' size={24} />
+        <span>
+          <strong>{w.website}</strong>
+          <span className='mod-quiet'>{w.websiteHint}</span>
+        </span>
       </button>
       {adding && <AddBoard w={w} onAdd={add} onClose={() => setAdding(false)} />}
       <div role='status'>
