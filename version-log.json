@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-29-0-0-0-13",
+    "title": "0.0.0.13: a home for your modules",
+    "summary": "Pelina now has a home page with squares: the document hub and your own website boards.",
+    "bullets": [
+      "The P at the top left opens the home page. The round letter at the top right opens your settings.",
+      "Add a board: enter a website address and it fills the whole page.",
+      "Some websites do not allow this. They open in a new window.",
+      "Arrange lets you move or remove boards, and pick the one with the star that Pelina opens with.",
+      "Boards are kept in this browser only for now."
+    ],
+    "publishedAt": "2026-12-29T13:30:00.000Z"
+  },
+  {
     "id": "2026-12-28-0-0-0-12",
     "title": "0.0.0.12: a shorter menu",
     "summary": "Less in the menu, and names for its symbols.",
