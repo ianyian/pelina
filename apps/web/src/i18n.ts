@@ -219,7 +219,7 @@ export const T: Record<Lang, Strings> = {
     passwordsNoMatch: "两次密码不一致",
     close: "关闭", updatePassword: "更新密码",
     appearance: "外观", fontSize: "字体大小", signOut: "退出登录", language: "语言",
-    search: "搜索", newPage: "新建页面", home: "主页", trash: "回收站", documentHub: "文档中心",
+    search: "搜索", newPage: "新建页面", home: "首页", trash: "回收站", documentHub: "文档中心",
     untitled: "无标题", category: "分类",
     editorPlaceholder: "写点什么", sidebar: "侧边栏", me: "我的", account: "账号", themeAuto: "自动", moreFun: "更多动物和打字效果", allDates: "所有日期", nothingDay: "这一天没有事情。",
     addIcon: "添加图标",

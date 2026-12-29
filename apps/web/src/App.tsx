@@ -40,6 +40,9 @@ import { GoogleButton } from "./google-login";
 import { QrCorner, QrPanel } from "./qr-login";
 import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceLinesKey, type VoiceFile, type VoiceNews } from "./voice";
 import { VideoButtons } from "./video";
+import {
+  BoardView, DOCS, HOME, loadModules, ModuleBar, ModuleHome, saveModules, type Modules,
+} from "./modules";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -75,7 +78,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.12";
+const APP_VERSION = "0.0.0.13";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -2184,8 +2187,8 @@ function BackHome({ onClick, className = "" }: { onClick: () => void; className?
       onClick={onClick}
       className={`shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors hover:bg-[var(--bg-hover)] ${className}`}
       style={{ background: "var(--bg-secondary)", borderColor: "var(--border-color)", color: "var(--text-primary)" }}
-      title={t.home}
-      aria-label={t.home}
+      title={t.documentHub}
+      aria-label={t.documentHub}
     >
       <svg width='18' height='18' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round' viewBox='0 0 24 24' aria-hidden='true'>
         <path d='M15 5l-7 7 7 7' />
@@ -2756,6 +2759,8 @@ function TodoCalendar({
 }
 
 function DocumentHub({
+  lead,
+  loadTime,
   tree,
   isDark,
   isLoading,
@@ -2771,6 +2776,9 @@ function DocumentHub({
   activityLoading,
   activityError,
 }: {
+  /** Stands before the title. */
+  lead: React.ReactNode;
+  loadTime: React.ReactNode;
   tree: PageNode[];
   isDark: boolean;
   isLoading: boolean;
@@ -2820,13 +2828,17 @@ function DocumentHub({
       {/* Header — wraps on narrow screens so the buttons drop cleanly below
           the title instead of getting squeezed off the row */}
       <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-3 mb-6'>
-        <h1
-          className='text-2xl sm:text-3xl font-bold'
-          style={{ color: "var(--text-primary)" }}
-        >
-          {t.documentHub}
-        </h1>
+        <div className='flex items-center gap-1 -ml-2'>
+          {lead}
+          <h1
+            className='text-2xl sm:text-3xl font-bold'
+            style={{ color: "var(--text-primary)" }}
+          >
+            {t.documentHub}
+          </h1>
+        </div>
         <div className='flex items-center gap-2 shrink-0'>
+          {loadTime}
           <button
             onClick={onOpenTodo}
             className='flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-sm font-medium border transition-colors'
@@ -6517,7 +6529,34 @@ export function App() {
   useEffect(() => {
     if (activePage || showComa || showTodo) setShowMe(false);
   }, [activePage, showComa, showTodo]);
+  // The module in sight, or none yet for the one Pelina opens with.
+  const [modules, setModules] = useState<Modules>({ start: DOCS, boards: [] });
+  const [picked, setPicked] = useState<string | null>(null);
+  const view = picked ?? modules.start;
+  const board = modules.boards.find((b) => b.id === view);
+  const inDocs = view === DOCS && !showMe;
+  function changeModules(next: Modules) {
+    setModules(next);
+    if (user) saveModules(user.id, next);
+  }
+  function openHub() {
+    void flushPageSaves();
+    setShowMe(false);
+    setShowComa(false);
+    setShowTodo(false);
+    setActivePage(null);
+    if (isMobileViewport()) setSidebarOpen(false);
+  }
+  // Leaving the documents keeps the open page as it is. A second click leads to the hub.
+  function openModule(next: string) {
+    if (next === DOCS && inDocs) return openHub();
+    void flushPageSaves();
+    setSidebarOpen(false);
+    setShowMe(false);
+    setPicked(next);
+  }
   function openMe() {
+    void flushPageSaves();
     setShowMe(true);
     setShowComa(false);
     setShowTodo(false);
@@ -6910,9 +6949,17 @@ export function App() {
     }
   }
 
+  // Together with the person come their modules, so the right one opens at once.
+  function enter(person: SessionUser) {
+    setModules(loadModules(person.id));
+    setPicked(null);
+    setShowMe(false);
+    setUser(person);
+  }
+
   function finishAuth(r: AuthResult) {
     if (r.token) setAuthToken(r.token);
-    setUser(r.user);
+    enter(r.user);
     setCsrf(r.csrfToken);
     if (r.user.language) setLang(r.user.language as Lang);
   }
@@ -7002,7 +7049,7 @@ export function App() {
     if (!localStorage.getItem(TOKEN_KEY)) return;
     api<{ user: SessionUser; csrfToken: string }>("/me")
       .then((r) => {
-        setUser(r.user);
+        enter(r.user);
         setCsrf(r.csrfToken);
         if (r.user.language) setLang(r.user.language as Lang);
       })
@@ -7078,7 +7125,7 @@ export function App() {
   }, [flushTodoSave]);
 
   // Whether the landing page (document hub) is the visible surface right now.
-  const onHome = !activePage && !showComa && !showTodo && !showMe;
+  const onHome = inDocs && !activePage && !showComa && !showTodo;
 
   useEffect(() => {
     if (!user) {
@@ -7768,6 +7815,8 @@ export function App() {
   // ── Page actions ──
 
   async function handleSelectPage(id: string) {
+    // The search finds pages from any module.
+    setPicked(DOCS);
     try {
       // Save the page being left (and this one, if it has queued edits) first.
       await flushPageSaves();
@@ -8377,10 +8426,36 @@ export function App() {
   // RENDER: Main
   // ────────────────────────────────────────────────────────
 
+  // Folds the sidebar to a strip of symbols. On a phone it opens and closes it.
+  const sideButton = (
+    <button
+      type='button'
+      onClick={() => (small ? setSidebarOpen((v) => !v) : foldSidebar())}
+      className='grid place-items-center w-10 h-10 shrink-0 rounded-[10px] transition-colors hover:bg-[var(--bg-hover)]'
+      title={T[lang].sidebar}
+      aria-label={T[lang].sidebar}
+      aria-expanded={small ? sidebarOpen : !folded}
+      style={{ color: "var(--text-muted)" }}
+    >
+      <Ico.Sidebar />
+    </button>
+  );
+  // Diagnostic: time from login submit to workspace fully loaded
+  const loadTime = loginLoadMs != null && (
+    <span
+      className='flex items-center gap-1 text-[11px] mr-1 px-1.5 py-0.5 rounded-[10px]'
+      style={{ color: "var(--text-muted)" }}
+      title='Time from pressing sign-in to the workspace finishing its initial load'
+    >
+      <Ico.Clock />
+      {formatDuration(loginLoadMs)}
+    </span>
+  );
+
   return (
     <LangContext.Provider value={T[lang]}>
       <div
-        className='flex h-screen overflow-hidden'
+        className='flex flex-col h-screen overflow-hidden'
         onClickCapture={handleAnalyticsClick as never}
         data-analytics-zone='app-root'
         style={{
@@ -8390,73 +8465,100 @@ export function App() {
           height: "100dvh",
         }}
       >
+        <ModuleBar
+          lang={lang}
+          modules={modules}
+          view={showMe ? null : view}
+          logo={`${import.meta.env.BASE_URL}${isDark ? "icon-dark" : "icon"}.svg`}
+          letter={(user.displayName || user.email).slice(0, 1).toUpperCase()}
+          homeLabel={T[lang].home}
+          docsLabel={T[lang].documentHub}
+          meLabel={T[lang].me}
+          meOpen={showMe}
+          onGo={openModule}
+          onMe={openMe}
+        />
+
+        {showMe && (
+          <div className='flex-1 overflow-y-auto'>
+            <MeView
+              user={user}
+              look={look}
+              fontSize={fontSize}
+              isDark={isDark}
+              csrf={csrf}
+              lang={lang}
+              txMonitor={txMonitor}
+              animals={animals}
+              weather={weather}
+              season={season}
+              onLook={setLook}
+              onFontChange={setFontSize}
+              onLangChange={handleLangChange}
+              onTxMonitorChange={setTxMonitor}
+              onAnimals={setAnimals}
+              onWeather={setWeather}
+              onSeason={setSeason}
+              onOpenFunSettings={() => setFunOpen(true)}
+              onConsole={
+                isAdmin
+                  ? () => {
+                      openModule(DOCS);
+                      setShowComa(true);
+                    }
+                  : null
+              }
+              onTrash={() => {
+                openModule(DOCS);
+                setSidebarOpen(true);
+                if (folded && !small) foldSidebar();
+                setShowTrash(true);
+              }}
+              onLogout={handleLogout}
+            />
+          </div>
+        )}
+        {!showMe && view === HOME && (
+          <div className='flex-1 overflow-y-auto'>
+            <ModuleHome
+              lang={lang}
+              modules={modules}
+              docsLabel={T[lang].documentHub}
+              pageTitles={flattenTree(tree)
+                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+                .map((p) => p.title || T[lang].untitled)}
+              onChange={changeModules}
+              onGo={openModule}
+            />
+          </div>
+        )}
+        {!showMe && board && <BoardView key={board.id} lang={lang} board={board} />}
+
+        {/* The documents stay behind another module, so the open page is still there afterwards. */}
+        <div className={inDocs ? "relative flex flex-1 min-h-0" : "hidden"}>
         {/* ════════════════ SIDEBAR ════════════════ */}
         {sidebarOpen && (
           <div
-            className='fixed inset-0 z-30 bg-black/40 md:hidden'
+            className='fixed inset-x-0 bottom-0 top-[52px] z-30 bg-black/40 md:hidden'
             onClick={() => setSidebarOpen(false)}
           />
         )}
         {(sidebarOpen || !small) && (
           <aside
-            className={`${folded ? "side-folded " : ""}w-[240px] shrink-0 flex flex-col border-r overflow-hidden max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-2xl`}
+            className={`${folded ? "side-folded " : ""}w-[240px] shrink-0 flex flex-col border-r overflow-hidden max-md:fixed max-md:top-[52px] max-md:bottom-0 max-md:left-0 max-md:z-40 max-md:shadow-2xl`}
             data-analytics-zone='sidebar'
             style={{
               background: "var(--bg-secondary)",
               borderColor: "var(--border-color)",
             }}
           >
-            <div className='side-head shrink-0 flex items-center justify-between px-1 pt-1.5 pb-1 pr-3'>
-            <button
-              type='button'
-              onClick={foldSidebar}
-              className='side-fold flex items-center gap-2 px-2 py-1.5 rounded-[10px] text-[15px] font-bold text-left hover:bg-[var(--bg-hover)]'
-              data-tip={T[lang].sidebar}
-              aria-label={T[lang].sidebar}
-              aria-expanded={!folded}
-            >
-              <img
-                src={`${import.meta.env.BASE_URL}${isDark ? "icon-dark" : "icon"}.svg`}
-                alt=''
-                width={28}
-                height={28}
-                className='rounded-[8px] border'
-                style={{ borderColor: "var(--border-color)" }}
-              />
-              <span className='side-wide'>Pelina</span>
-            </button>
-              {/* The circle with the first letter opens Me. */}
-              <button
-                type='button'
-                onClick={openMe}
-                className='side-me w-[30px] h-[30px] shrink-0 rounded-full text-[14px] font-bold'
-                style={{
-                  background: "var(--accent-fill)",
-                  color: "var(--on-accent)",
-                  ...(showMe ? { outline: "2px solid var(--accent-text)", outlineOffset: 2 } : {}),
-                }}
-                data-tip={T[lang].me}
-                title={folded ? undefined : T[lang].me}
-                aria-label={T[lang].me}
-                aria-current={showMe ? "page" : undefined}
-              >
-                {(user.displayName ?? user.email).slice(0, 1).toUpperCase()}
-              </button>
-            </div>
-
             {/* Nav */}
-            <div className='side-nav px-1 mt-1 space-y-px'>
+            <div className='side-nav px-1 mt-2 space-y-px'>
               {[
                 {
-                  label: T[lang].home,
+                  label: T[lang].allDocs,
                   icon: <Ico.Grid />,
-                  action: () => {
-                    setShowMe(false);
-                    setShowComa(false);
-                    setShowTodo(false);
-                    setActivePage(null);
-                    if (isMobileViewport()) setSidebarOpen(false);
-                  },
+                  action: openHub,
                 },
                 {
                   label: T[lang].search,
@@ -8739,7 +8841,8 @@ export function App() {
           {animals.length > 0 && (
             <CritterField types={animals} quantity={quantity} speed={animalSpeed} />
           )}
-          {/* Top bar */}
+          {/* Top bar. The hub has its own title row. */}
+          {!onHome && (
           <div
             className='flex items-center justify-between min-h-[40px] px-4 py-1.5 border-b shrink-0'
             style={{
@@ -8748,21 +8851,7 @@ export function App() {
             }}
           >
             <div className='flex items-center gap-2'>
-              <button
-                onClick={() => setSidebarOpen((v) => !v)}
-                className='md:hidden p-1.5 rounded-[10px] transition-colors'
-                title={T[lang].sidebar}
-                aria-label={T[lang].sidebar}
-                style={{ color: "var(--text-muted)" }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.background = "var(--bg-hover)")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.background = "transparent")
-                }
-              >
-                <Ico.Sidebar />
-              </button>
+              {sideButton}
               {activePage && (
                 <div
                   className='flex items-center gap-1 text-[13px]'
@@ -8771,8 +8860,8 @@ export function App() {
                   <button
                     onClick={() => closePage()}
                     className='shrink-0 whitespace-nowrap px-1 hover:underline underline-offset-2'
-                    title={T[lang].home}
-                    aria-label={T[lang].home}
+                    title={T[lang].documentHub}
+                    aria-label={T[lang].documentHub}
                   >
                     ‹<span className='hidden sm:inline'> {activeWs?.name}</span>
                   </button>
@@ -8789,17 +8878,7 @@ export function App() {
 
             {/* Right actions */}
             <div className='flex items-center gap-1'>
-              {/* Diagnostic: time from login submit to workspace fully loaded */}
-              {loginLoadMs != null && (
-                <span
-                  className='flex items-center gap-1 text-[11px] mr-1 px-1.5 py-0.5 rounded-[10px]'
-                  style={{ color: "var(--text-muted)" }}
-                  title='Time from pressing sign-in to the workspace finishing its initial load'
-                >
-                  <Ico.Clock />
-                  {formatDuration(loginLoadMs)}
-                </span>
-              )}
+              {loadTime}
               {activePage && (
                 <>
                   {/* Save indicator */}
@@ -9034,6 +9113,8 @@ export function App() {
             </div>
           </div>
 
+          )}
+
           {/* Content */}
           <div className='relative flex flex-1 overflow-hidden'>
             {weather && (
@@ -9051,37 +9132,10 @@ export function App() {
               )}
 
               {/* ─── Home / Document Hub ─── */}
-              {!activePage && !showComa && !showTodo && showMe && (
-                <MeView
-                  user={user}
-                  look={look}
-                  fontSize={fontSize}
-                  isDark={isDark}
-                  csrf={csrf}
-                  lang={lang}
-                  txMonitor={txMonitor}
-                  animals={animals}
-                  weather={weather}
-                  season={season}
-                  onLook={setLook}
-                  onFontChange={setFontSize}
-                  onLangChange={handleLangChange}
-                  onTxMonitorChange={setTxMonitor}
-                  onAnimals={setAnimals}
-                  onWeather={setWeather}
-                  onSeason={setSeason}
-                  onOpenFunSettings={() => setFunOpen(true)}
-                  onConsole={isAdmin ? () => setShowComa(true) : null}
-                  onTrash={() => {
-                    setSidebarOpen(true);
-                    if (folded) foldSidebar();
-                    setShowTrash(true);
-                  }}
-                  onLogout={handleLogout}
-                />
-              )}
               {onHome && (
                 <DocumentHub
+                  lead={sideButton}
+                  loadTime={loadTime}
                   tree={tree}
                   isDark={isDark}
                   isLoading={initialLoad}
@@ -9213,6 +9267,9 @@ export function App() {
                   />
 
                   <div className='voice-place mb-4 flex flex-wrap items-center gap-2'>
+                    {/* Leaving the documents stops and keeps a recording, like leaving the page. */}
+                    {inDocs && (
+                    <>
                     <VoiceButton
                       key={activePage.id}
                       lang={lang}
@@ -9236,6 +9293,8 @@ export function App() {
                       save={(file) => saveVoice(activePage.id, file, false)}
                       onProblem={setToast}
                     />
+                    </>
+                    )}
                   </div>
 
                   {/* Block gutter: + to insert, ⋮⋮ to drag-reorder */}
@@ -9303,6 +9362,7 @@ export function App() {
             )}
           </div>
         </div>
+        </div>
 
         {/* Search */}
         {showSearch && activeWs && (
@@ -9316,7 +9376,7 @@ export function App() {
         )}
 
         {/* Done: saves the page and returns to the home page. */}
-        {activePage && (
+        {inDocs && activePage && (
           <button
             onClick={() => closePage()}
             className='fixed bottom-5 right-5 z-20 flex items-center gap-2 min-h-[44px] px-5 rounded-full shadow-lg text-[15px] font-semibold active:scale-95 transition-transform'
@@ -9328,7 +9388,7 @@ export function App() {
 
         {/* Mobile-only floating back button: the Console is hard to leave on
             a phone, so a round button returns to the landing page. */}
-        {!activePage && showComa && (
+        {inDocs && !activePage && showComa && (
           <button
             onClick={() => {
               setActivePage(null);
