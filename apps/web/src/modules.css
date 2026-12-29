@@ -52,6 +52,14 @@ button.mod-star:hover { background: rgba(0, 0, 0, 0.2); }
 .mod-tools { position: absolute; inset: auto 8px 8px; display: flex; justify-content: center; gap: 6px; }
 .mod-tools button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); }
 .mod-tools button:disabled { opacity: 0.45; }
+/* Change and remove: shown under the mouse, always there where there is none. */
+.mod-tools.quiet { justify-content: flex-end; }
+.mod-tools.quiet button { border: 0; background: rgba(0, 0, 0, 0.25); color: #fff; }
+.mod-tools.quiet button:hover { background: rgba(0, 0, 0, 0.45); }
+@media (hover: hover) {
+  .mod-tools.quiet { opacity: 0; pointer-events: none; }
+  .mod-tile:hover .mod-tools.quiet, .mod-tile:focus-within .mod-tools.quiet { opacity: 1; pointer-events: auto; }
+}
 .mod-template { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; margin-top: 12px; padding: 14px 18px 14px 14px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-secondary); text-align: start; }
 .mod-template strong { display: block; }
 .mod-note {

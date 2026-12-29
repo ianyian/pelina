@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-29-0-0-0-15",
+    "title": "0.0.0.15: change or remove a board at once",
+    "summary": "Every website board has its own buttons.",
+    "bullets": [
+      "Move the mouse over a board to change its name and address, or to remove it. On a phone the buttons are always there."
+    ],
+    "publishedAt": "2026-12-29T13:55:00.000Z"
+  },
+  {
     "id": "2026-12-29-0-0-0-14",
     "title": "0.0.0.14: smaller squares on the home page",
     "summary": "The home page takes less room.",

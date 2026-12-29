@@ -18,7 +18,7 @@ type Words = {
   newBoard: string; address: string; name: string; nameHint: string; put: string; close: string;
   noAddress: string; badAddress: string; boardName: string; pages: string;
   startsHere: string; makeStart: string; startChanged: string; removed: string; undo: string;
-  earlier: string; later: string; remove: string; newWindow: string; blank: string;
+  earlier: string; later: string; remove: string; edit: string; editBoard: string; save: string; newWindow: string; blank: string;
   refused: string; refusedWhy: string; modules: string;
 };
 
@@ -29,7 +29,7 @@ const W: Record<Lang, Words> = {
     newBoard: "New website board", address: "Address", name: "Name", nameHint: "Leave empty to use the website's name", put: "Add to home", close: "Close",
     noAddress: "Enter an address first", badAddress: "This address looks incomplete. Example: www.cnn.com", boardName: "{n} board", pages: "{n} pages",
     startsHere: "Opens first", makeStart: "Open {n} first", startChanged: "Pelina now opens with {n}", removed: "{n} was removed", undo: "Undo",
-    earlier: "Move {n} earlier", later: "Move {n} later", remove: "Remove {n}", newWindow: "New window", blank: "Nothing to see? Use New window",
+    earlier: "Move {n} earlier", later: "Move {n} later", remove: "Remove {n}", edit: "Edit {n}", editBoard: "Edit board", save: "Save", newWindow: "New window", blank: "Nothing to see? Use New window",
     refused: "{n} cannot be shown here", refusedWhy: "This website does not allow other websites to show it. It opens in a new window.", modules: "Modules",
   },
   zh: {
@@ -38,7 +38,7 @@ const W: Record<Lang, Words> = {
     newBoard: "新增网站看板", address: "网址", name: "名字", nameHint: "不填就用网站的名字", put: "放上首页", close: "关闭",
     noAddress: "先填一个网址", badAddress: "这个网址好像不完整，例如 www.cnn.com", boardName: "{n} 看板", pages: "{n} 个页面",
     startsHere: "默认模块", makeStart: "把 {n} 设成默认", startChanged: "以后一打开就进「{n}」", removed: "已移除「{n}」", undo: "撤销",
-    earlier: "把 {n} 往前移", later: "把 {n} 往后移", remove: "移除 {n}", newWindow: "新窗口", blank: "看不到画面？请按“新窗口”",
+    earlier: "把 {n} 往前移", later: "把 {n} 往后移", remove: "移除 {n}", edit: "修改 {n}", editBoard: "修改看板", save: "储存", newWindow: "新窗口", blank: "看不到画面？请按“新窗口”",
     refused: "{n} 不能在这里显示", refusedWhy: "这个网站不允许别的网站显示它，只能用新窗口打开。", modules: "模块",
   },
   ms: {
@@ -47,7 +47,7 @@ const W: Record<Lang, Words> = {
     newBoard: "Papan laman web baharu", address: "Alamat", name: "Nama", nameHint: "Biarkan kosong untuk guna nama laman web", put: "Letak di laman utama", close: "Tutup",
     noAddress: "Masukkan alamat dahulu", badAddress: "Alamat ini nampak tidak lengkap. Contoh: www.cnn.com", boardName: "Papan {n}", pages: "{n} halaman",
     startsHere: "Dibuka dahulu", makeStart: "Buka {n} dahulu", startChanged: "Pelina kini bermula dengan {n}", removed: "{n} telah dibuang", undo: "Buat asal",
-    earlier: "Alih {n} ke depan", later: "Alih {n} ke belakang", remove: "Buang {n}", newWindow: "Tetingkap baharu", blank: "Tiada paparan? Guna Tetingkap baharu",
+    earlier: "Alih {n} ke depan", later: "Alih {n} ke belakang", remove: "Buang {n}", edit: "Ubah {n}", editBoard: "Ubah papan", save: "Simpan", newWindow: "Tetingkap baharu", blank: "Tiada paparan? Guna Tetingkap baharu",
     refused: "{n} tidak dapat dipaparkan di sini", refusedWhy: "Laman ini tidak membenarkan laman lain memaparkannya. Ia dibuka dalam tetingkap baharu.", modules: "Modul",
   },
   ta: {
@@ -56,7 +56,7 @@ const W: Record<Lang, Words> = {
     newBoard: "புதிய இணையதளப் பலகை", address: "முகவரி", name: "பெயர்", nameHint: "காலியாக விட்டால் இணையதளத்தின் பெயர்", put: "முகப்பில் சேர்", close: "மூடு",
     noAddress: "முதலில் முகவரியை உள்ளிடவும்", badAddress: "முகவரி முழுமையாக இல்லை. உதாரணம்: www.cnn.com", boardName: "{n} பலகை", pages: "{n} பக்கங்கள்",
     startsHere: "முதலில் திறக்கும்", makeStart: "{n} முதலில் திறக்கட்டும்", startChanged: "Pelina இனி {n} உடன் திறக்கும்", removed: "{n} நீக்கப்பட்டது", undo: "செயல்தவிர்",
-    earlier: "{n} முன்னால் நகர்த்து", later: "{n} பின்னால் நகர்த்து", remove: "{n} நீக்கு", newWindow: "புதிய சாளரம்", blank: "எதுவும் தெரியவில்லையா? புதிய சாளரம்",
+    earlier: "{n} முன்னால் நகர்த்து", later: "{n} பின்னால் நகர்த்து", remove: "{n} நீக்கு", edit: "{n} திருத்து", editBoard: "பலகையைத் திருத்து", save: "சேமி", newWindow: "புதிய சாளரம்", blank: "எதுவும் தெரியவில்லையா? புதிய சாளரம்",
     refused: "{n} இங்கே காட்ட முடியாது", refusedWhy: "மற்ற தளங்கள் காட்டுவதை இந்த இணையதளம் அனுமதிக்காது. இது புதிய சாளரத்தில் திறக்கும்.", modules: "தொகுதிகள்",
   },
   de: {
@@ -65,7 +65,7 @@ const W: Record<Lang, Words> = {
     newBoard: "Neues Website-Board", address: "Adresse", name: "Name", nameHint: "Leer lassen für den Namen der Website", put: "Zur Startseite", close: "Schließen",
     noAddress: "Bitte zuerst eine Adresse eingeben", badAddress: "Diese Adresse wirkt unvollständig. Beispiel: www.cnn.com", boardName: "{n}-Board", pages: "{n} Seiten",
     startsHere: "Startmodul", makeStart: "{n} zuerst öffnen", startChanged: "Pelina startet jetzt mit {n}", removed: "{n} wurde entfernt", undo: "Rückgängig",
-    earlier: "{n} nach vorne", later: "{n} nach hinten", remove: "{n} entfernen", newWindow: "Neues Fenster", blank: "Nichts zu sehen? Neues Fenster nutzen",
+    earlier: "{n} nach vorne", later: "{n} nach hinten", remove: "{n} entfernen", edit: "{n} bearbeiten", editBoard: "Board bearbeiten", save: "Speichern", newWindow: "Neues Fenster", blank: "Nichts zu sehen? Neues Fenster nutzen",
     refused: "{n} kann hier nicht gezeigt werden", refusedWhy: "Diese Website erlaubt anderen Websites nicht, sie anzuzeigen. Sie öffnet sich in einem neuen Fenster.", modules: "Module",
   },
   hu: {
@@ -74,7 +74,7 @@ const W: Record<Lang, Words> = {
     newBoard: "Új webhelytábla", address: "Cím", name: "Név", nameHint: "Üresen hagyva a webhely neve lesz", put: "A kezdőlapra", close: "Bezárás",
     noAddress: "Előbb adj meg egy címet", badAddress: "Ez a cím hiányosnak tűnik. Példa: www.cnn.com", boardName: "{n} tábla", pages: "{n} oldal",
     startsHere: "Kezdő modul", makeStart: "Legyen {n} az első", startChanged: "A Pelina mostantól ezzel nyílik: {n}", removed: "Eltávolítva: {n}", undo: "Visszavonás",
-    earlier: "{n} előrébb", later: "{n} hátrébb", remove: "{n} eltávolítása", newWindow: "Új ablak", blank: "Nem látszik semmi? Új ablak",
+    earlier: "{n} előrébb", later: "{n} hátrébb", remove: "{n} eltávolítása", edit: "{n} szerkesztése", editBoard: "Tábla szerkesztése", save: "Mentés", newWindow: "Új ablak", blank: "Nem látszik semmi? Új ablak",
     refused: "{n} itt nem jeleníthető meg", refusedWhy: "Ez a webhely nem engedi, hogy más webhelyek megjelenítsék. Új ablakban nyílik meg.", modules: "Modulok",
   },
   es: {
@@ -83,7 +83,7 @@ const W: Record<Lang, Words> = {
     newBoard: "Nuevo panel web", address: "Dirección", name: "Nombre", nameHint: "Vacío: se usa el nombre del sitio", put: "Poner en inicio", close: "Cerrar",
     noAddress: "Escribe primero una dirección", badAddress: "La dirección parece incompleta. Ejemplo: www.cnn.com", boardName: "Panel {n}", pages: "{n} páginas",
     startsHere: "Se abre primero", makeStart: "Abrir {n} primero", startChanged: "Pelina ahora se abre con {n}", removed: "Se quitó {n}", undo: "Deshacer",
-    earlier: "Mover {n} antes", later: "Mover {n} después", remove: "Quitar {n}", newWindow: "Ventana nueva", blank: "¿No se ve nada? Usa Ventana nueva",
+    earlier: "Mover {n} antes", later: "Mover {n} después", remove: "Quitar {n}", edit: "Editar {n}", editBoard: "Editar panel", save: "Guardar", newWindow: "Ventana nueva", blank: "¿No se ve nada? Usa Ventana nueva",
     refused: "{n} no se puede mostrar aquí", refusedWhy: "Este sitio no permite que otros sitios lo muestren. Se abre en una ventana nueva.", modules: "Módulos",
   },
 };
@@ -148,6 +148,7 @@ const PATHS = {
   star: "m12 4 2.5 5.2 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z",
   web: "M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18",
   bin: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  pen: "m4 20 1-4L16 5l3 3L8 19zM14 7l3 3",
   left: "m14 6-6 6 6 6",
   right: "m10 6 6 6-6 6",
   out: "M8 6h10v10M18 6 6 18",
@@ -217,7 +218,8 @@ export function ModuleHome({
   const w = W[lang];
   const { boards, start } = modules;
   const [arranging, setArranging] = useState(false);
-  const [adding, setAdding] = useState(false);
+  // The board in the form, or "new".
+  const [form, setForm] = useState<Board | "new" | null>(null);
   const [note, setNote] = useState<{ text: string; back: Modules } | null>(null);
   useEffect(() => {
     if (!note) return;
@@ -236,18 +238,26 @@ export function ModuleHome({
     next.splice(at + by, 0, moved!);
     change({ start, boards: next });
   }
-  function add(url: string, typed: string) {
+  function remove(b: Board) {
+    const left = { start, boards: boards.filter((x) => x !== b) };
+    change({ ...left, start: startOf(left) }, say(w.removed, b.name));
+  }
+  function store(url: string, typed: string) {
     const site = url.replace(/^www\./, "").split(/[./:]/)[0]!.toUpperCase();
+    const name = typed || say(w.boardName, site);
+    setForm(null);
+    if (form && form !== "new") {
+      return change({ start, boards: boards.map((b) => (b.id === form.id ? { ...b, name, url } : b)) });
+    }
     const used = boards.map((b) => b.color);
     const free = COLORS.findIndex((_, i) => !used.includes(i));
     const board: Board = {
       id: `b-${Date.now().toString(36)}`,
-      name: typed || say(w.boardName, site),
+      name,
       url,
       color: free < 0 ? boards.length % COLORS.length : free,
     };
     change({ start, boards: [...boards, board] });
-    setAdding(false);
   }
 
   const star = (id: string, name: string) =>
@@ -288,30 +298,29 @@ export function ModuleHome({
             b.name,
             b.url,
             COLORS[b.color % COLORS.length]!,
-            arranging && (
-              <div className='mod-tools'>
-                <button type='button' disabled={i === 0} aria-label={say(w.earlier, b.name)} onClick={() => move(i, -1)}>
-                  <Icon name='left' />
+            <div className={arranging ? "mod-tools" : "mod-tools quiet"}>
+              {arranging ? (
+                <>
+                  <button type='button' disabled={i === 0} aria-label={say(w.earlier, b.name)} onClick={() => move(i, -1)}>
+                    <Icon name='left' />
+                  </button>
+                  <button type='button' disabled={i === boards.length - 1} aria-label={say(w.later, b.name)} onClick={() => move(i, 1)}>
+                    <Icon name='right' />
+                  </button>
+                </>
+              ) : (
+                <button type='button' aria-label={say(w.edit, b.name)} title={say(w.edit, b.name)} onClick={() => setForm(b)}>
+                  <Icon name='pen' />
                 </button>
-                <button type='button' disabled={i === boards.length - 1} aria-label={say(w.later, b.name)} onClick={() => move(i, 1)}>
-                  <Icon name='right' />
-                </button>
-                <button
-                  type='button'
-                  aria-label={say(w.remove, b.name)}
-                  onClick={() => {
-                    const left = { start, boards: boards.filter((x) => x !== b) };
-                    change({ ...left, start: startOf(left) }, say(w.removed, b.name));
-                  }}
-                >
-                  <Icon name='bin' />
-                </button>
-              </div>
-            ),
+              )}
+              <button type='button' aria-label={say(w.remove, b.name)} title={say(w.remove, b.name)} onClick={() => remove(b)}>
+                <Icon name='bin' />
+              </button>
+            </div>,
           ),
         )}
         <div className='mod-tile'>
-          <button type='button' className='mod-face mod-add' onClick={() => setAdding(true)}>
+          <button type='button' className='mod-face mod-add' onClick={() => setForm("new")}>
             <span className='mod-plus'>
               <Icon name='plus' size={24} />
             </span>
@@ -321,14 +330,14 @@ export function ModuleHome({
       </div>
       <hr />
       <h2>{w.templates}</h2>
-      <button type='button' className='mod-template' onClick={() => setAdding(true)}>
+      <button type='button' className='mod-template' onClick={() => setForm("new")}>
         <Icon name='web' size={24} />
         <span>
           <strong>{w.website}</strong>
           <span className='mod-quiet'>{w.websiteHint}</span>
         </span>
       </button>
-      {adding && <AddBoard w={w} onAdd={add} onClose={() => setAdding(false)} />}
+      {form && <BoardForm w={w} board={form === "new" ? null : form} onStore={store} onClose={() => setForm(null)} />}
       <div role='status'>
         {note && (
           <div className='mod-note'>
@@ -349,23 +358,26 @@ export function ModuleHome({
   );
 }
 
-function AddBoard({ w, onAdd, onClose }: { w: Words; onAdd: (url: string, name: string) => void; onClose: () => void }) {
+function BoardForm({ w, board, onStore, onClose }: {
+  w: Words; board: Board | null; onStore: (url: string, name: string) => void; onClose: () => void;
+}) {
+  const title = board ? w.editBoard : w.newBoard;
   const box = useRef<HTMLDialogElement>(null);
-  const [address, setAddress] = useState("");
-  const [name, setName] = useState("");
+  const [address, setAddress] = useState(board?.url ?? "");
+  const [name, setName] = useState(board?.name ?? "");
   const [problem, setProblem] = useState("");
   useEffect(() => box.current?.showModal(), []);
   function submit(e: FormEvent) {
     e.preventDefault();
     const url = cleanAddress(address);
-    if (url) onAdd(url, name.trim());
+    if (url) onStore(url, name.trim());
     else setProblem(address.trim() ? w.badAddress : w.noAddress);
   }
   return (
-    <dialog ref={box} className='mod-dialog' aria-label={w.newBoard} onClose={onClose} onClick={(e) => e.target === box.current && onClose()}>
+    <dialog ref={box} className='mod-dialog' aria-label={title} onClose={onClose} onClick={(e) => e.target === box.current && onClose()}>
       <form onSubmit={submit} noValidate>
         <div className='mod-title'>
-          <h2>{w.newBoard}</h2>
+          <h2>{title}</h2>
           <button type='button' className='mod-close' aria-label={w.close} onClick={onClose}>
             <Icon name='close' />
           </button>
@@ -393,7 +405,7 @@ function AddBoard({ w, onAdd, onClose }: { w: Words; onAdd: (url: string, name: 
         <p className='mod-problem' role='alert'>
           {problem}
         </p>
-        <button className='mod-button main'>{w.put}</button>
+        <button className='mod-button main'>{board ? w.save : w.put}</button>
       </form>
     </dialog>
   );

@@ -78,7 +78,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.14";
+const APP_VERSION = "0.0.0.15";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
