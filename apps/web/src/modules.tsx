@@ -17,7 +17,7 @@ type Words = {
   addBoard: string; templates: string; website: string; websiteHint: string;
   newBoard: string; address: string; name: string; nameHint: string; put: string; close: string;
   noAddress: string; badAddress: string; boardName: string; pages: string;
-  startsHere: string; makeStart: string; startChanged: string; removed: string; undo: string;
+  startsHere: string; makeStart: string; startChanged: string; removed: string; undo: string; saved: string; waiting: string;
   earlier: string; later: string; remove: string; edit: string; editBoard: string; save: string; newWindow: string; blank: string;
   refused: string; refusedWhy: string; modules: string;
 };
@@ -28,7 +28,7 @@ const W: Record<Lang, Words> = {
     addBoard: "Add a board", templates: "Templates", website: "Website", websiteHint: "Enter an address and it becomes a board",
     newBoard: "New website board", address: "Address", name: "Name", nameHint: "Leave empty to use the website's name", put: "Add to home", close: "Close",
     noAddress: "Enter an address first", badAddress: "This address looks incomplete. Example: www.cnn.com", boardName: "{n} board", pages: "{n} pages",
-    startsHere: "Opens first", makeStart: "Open {n} first", startChanged: "Pelina now opens with {n}", removed: "{n} was removed", undo: "Undo",
+    startsHere: "Opens first", makeStart: "Open {n} first", startChanged: "Pelina now opens with {n}", removed: "{n} was removed", undo: "Undo", saved: "Saved to your account", waiting: "Not in your account yet. It is kept here and sent again by itself.",
     earlier: "Move {n} earlier", later: "Move {n} later", remove: "Remove {n}", edit: "Edit {n}", editBoard: "Edit board", save: "Save", newWindow: "New window", blank: "Nothing to see? Use New window",
     refused: "{n} cannot be shown here", refusedWhy: "This website does not allow other websites to show it. It opens in a new window.", modules: "Modules",
   },
@@ -37,7 +37,7 @@ const W: Record<Lang, Words> = {
     addBoard: "新增看板", templates: "模板", website: "网站", websiteHint: "填一个网址，就变成一个看板",
     newBoard: "新增网站看板", address: "网址", name: "名字", nameHint: "不填就用网站的名字", put: "放上首页", close: "关闭",
     noAddress: "先填一个网址", badAddress: "这个网址好像不完整，例如 www.cnn.com", boardName: "{n} 看板", pages: "{n} 个页面",
-    startsHere: "默认模块", makeStart: "把 {n} 设成默认", startChanged: "以后一打开就进「{n}」", removed: "已移除「{n}」", undo: "撤销",
+    startsHere: "默认模块", makeStart: "把 {n} 设成默认", startChanged: "以后一打开就进「{n}」", removed: "已移除「{n}」", undo: "撤销", saved: "已储存到你的账号", waiting: "还没存到账号。已先存在这里，会自动再试。",
     earlier: "把 {n} 往前移", later: "把 {n} 往后移", remove: "移除 {n}", edit: "修改 {n}", editBoard: "修改看板", save: "储存", newWindow: "新窗口", blank: "看不到画面？请按“新窗口”",
     refused: "{n} 不能在这里显示", refusedWhy: "这个网站不允许别的网站显示它，只能用新窗口打开。", modules: "模块",
   },
@@ -46,7 +46,7 @@ const W: Record<Lang, Words> = {
     addBoard: "Tambah papan", templates: "Templat", website: "Laman web", websiteHint: "Masukkan alamat dan ia menjadi papan",
     newBoard: "Papan laman web baharu", address: "Alamat", name: "Nama", nameHint: "Biarkan kosong untuk guna nama laman web", put: "Letak di laman utama", close: "Tutup",
     noAddress: "Masukkan alamat dahulu", badAddress: "Alamat ini nampak tidak lengkap. Contoh: www.cnn.com", boardName: "Papan {n}", pages: "{n} halaman",
-    startsHere: "Dibuka dahulu", makeStart: "Buka {n} dahulu", startChanged: "Pelina kini bermula dengan {n}", removed: "{n} telah dibuang", undo: "Buat asal",
+    startsHere: "Dibuka dahulu", makeStart: "Buka {n} dahulu", startChanged: "Pelina kini bermula dengan {n}", removed: "{n} telah dibuang", undo: "Buat asal", saved: "Disimpan dalam akaun anda", waiting: "Belum ada dalam akaun. Disimpan di sini dan akan dicuba lagi.",
     earlier: "Alih {n} ke depan", later: "Alih {n} ke belakang", remove: "Buang {n}", edit: "Ubah {n}", editBoard: "Ubah papan", save: "Simpan", newWindow: "Tetingkap baharu", blank: "Tiada paparan? Guna Tetingkap baharu",
     refused: "{n} tidak dapat dipaparkan di sini", refusedWhy: "Laman ini tidak membenarkan laman lain memaparkannya. Ia dibuka dalam tetingkap baharu.", modules: "Modul",
   },
@@ -55,7 +55,7 @@ const W: Record<Lang, Words> = {
     addBoard: "பலகையைச் சேர்", templates: "வார்ப்புருக்கள்", website: "இணையதளம்", websiteHint: "முகவரியை உள்ளிட்டால் அது பலகையாக மாறும்",
     newBoard: "புதிய இணையதளப் பலகை", address: "முகவரி", name: "பெயர்", nameHint: "காலியாக விட்டால் இணையதளத்தின் பெயர்", put: "முகப்பில் சேர்", close: "மூடு",
     noAddress: "முதலில் முகவரியை உள்ளிடவும்", badAddress: "முகவரி முழுமையாக இல்லை. உதாரணம்: www.cnn.com", boardName: "{n} பலகை", pages: "{n} பக்கங்கள்",
-    startsHere: "முதலில் திறக்கும்", makeStart: "{n} முதலில் திறக்கட்டும்", startChanged: "Pelina இனி {n} உடன் திறக்கும்", removed: "{n} நீக்கப்பட்டது", undo: "செயல்தவிர்",
+    startsHere: "முதலில் திறக்கும்", makeStart: "{n} முதலில் திறக்கட்டும்", startChanged: "Pelina இனி {n} உடன் திறக்கும்", removed: "{n} நீக்கப்பட்டது", undo: "செயல்தவிர்", saved: "உங்கள் கணக்கில் சேமிக்கப்பட்டது", waiting: "இன்னும் கணக்கில் இல்லை. இங்கே உள்ளது, தானாக மீண்டும் முயலும்.",
     earlier: "{n} முன்னால் நகர்த்து", later: "{n} பின்னால் நகர்த்து", remove: "{n} நீக்கு", edit: "{n} திருத்து", editBoard: "பலகையைத் திருத்து", save: "சேமி", newWindow: "புதிய சாளரம்", blank: "எதுவும் தெரியவில்லையா? புதிய சாளரம்",
     refused: "{n} இங்கே காட்ட முடியாது", refusedWhy: "மற்ற தளங்கள் காட்டுவதை இந்த இணையதளம் அனுமதிக்காது. இது புதிய சாளரத்தில் திறக்கும்.", modules: "தொகுதிகள்",
   },
@@ -64,7 +64,7 @@ const W: Record<Lang, Words> = {
     addBoard: "Board hinzufügen", templates: "Vorlagen", website: "Website", websiteHint: "Adresse eingeben, schon ist es ein Board",
     newBoard: "Neues Website-Board", address: "Adresse", name: "Name", nameHint: "Leer lassen für den Namen der Website", put: "Zur Startseite", close: "Schließen",
     noAddress: "Bitte zuerst eine Adresse eingeben", badAddress: "Diese Adresse wirkt unvollständig. Beispiel: www.cnn.com", boardName: "{n}-Board", pages: "{n} Seiten",
-    startsHere: "Startmodul", makeStart: "{n} zuerst öffnen", startChanged: "Pelina startet jetzt mit {n}", removed: "{n} wurde entfernt", undo: "Rückgängig",
+    startsHere: "Startmodul", makeStart: "{n} zuerst öffnen", startChanged: "Pelina startet jetzt mit {n}", removed: "{n} wurde entfernt", undo: "Rückgängig", saved: "In deinem Konto gespeichert", waiting: "Noch nicht im Konto. Hier gesichert, wird automatisch erneut gesendet.",
     earlier: "{n} nach vorne", later: "{n} nach hinten", remove: "{n} entfernen", edit: "{n} bearbeiten", editBoard: "Board bearbeiten", save: "Speichern", newWindow: "Neues Fenster", blank: "Nichts zu sehen? Neues Fenster nutzen",
     refused: "{n} kann hier nicht gezeigt werden", refusedWhy: "Diese Website erlaubt anderen Websites nicht, sie anzuzeigen. Sie öffnet sich in einem neuen Fenster.", modules: "Module",
   },
@@ -73,7 +73,7 @@ const W: Record<Lang, Words> = {
     addBoard: "Tábla hozzáadása", templates: "Sablonok", website: "Webhely", websiteHint: "Adj meg egy címet, és tábla lesz belőle",
     newBoard: "Új webhelytábla", address: "Cím", name: "Név", nameHint: "Üresen hagyva a webhely neve lesz", put: "A kezdőlapra", close: "Bezárás",
     noAddress: "Előbb adj meg egy címet", badAddress: "Ez a cím hiányosnak tűnik. Példa: www.cnn.com", boardName: "{n} tábla", pages: "{n} oldal",
-    startsHere: "Kezdő modul", makeStart: "Legyen {n} az első", startChanged: "A Pelina mostantól ezzel nyílik: {n}", removed: "Eltávolítva: {n}", undo: "Visszavonás",
+    startsHere: "Kezdő modul", makeStart: "Legyen {n} az első", startChanged: "A Pelina mostantól ezzel nyílik: {n}", removed: "Eltávolítva: {n}", undo: "Visszavonás", saved: "Mentve a fiókodba", waiting: "Még nincs a fiókodban. Itt megvan, és magától újra próbálja.",
     earlier: "{n} előrébb", later: "{n} hátrébb", remove: "{n} eltávolítása", edit: "{n} szerkesztése", editBoard: "Tábla szerkesztése", save: "Mentés", newWindow: "Új ablak", blank: "Nem látszik semmi? Új ablak",
     refused: "{n} itt nem jeleníthető meg", refusedWhy: "Ez a webhely nem engedi, hogy más webhelyek megjelenítsék. Új ablakban nyílik meg.", modules: "Modulok",
   },
@@ -82,36 +82,12 @@ const W: Record<Lang, Words> = {
     addBoard: "Añadir panel", templates: "Plantillas", website: "Sitio web", websiteHint: "Escribe una dirección y será un panel",
     newBoard: "Nuevo panel web", address: "Dirección", name: "Nombre", nameHint: "Vacío: se usa el nombre del sitio", put: "Poner en inicio", close: "Cerrar",
     noAddress: "Escribe primero una dirección", badAddress: "La dirección parece incompleta. Ejemplo: www.cnn.com", boardName: "Panel {n}", pages: "{n} páginas",
-    startsHere: "Se abre primero", makeStart: "Abrir {n} primero", startChanged: "Pelina ahora se abre con {n}", removed: "Se quitó {n}", undo: "Deshacer",
+    startsHere: "Se abre primero", makeStart: "Abrir {n} primero", startChanged: "Pelina ahora se abre con {n}", removed: "Se quitó {n}", undo: "Deshacer", saved: "Guardado en tu cuenta", waiting: "Aún no está en tu cuenta. Se guarda aquí y se reintenta solo.",
     earlier: "Mover {n} antes", later: "Mover {n} después", remove: "Quitar {n}", edit: "Editar {n}", editBoard: "Editar panel", save: "Guardar", newWindow: "Ventana nueva", blank: "¿No se ve nada? Usa Ventana nueva",
     refused: "{n} no se puede mostrar aquí", refusedWhy: "Este sitio no permite que otros sitios lo muestren. Se abre en una ventana nueva.", modules: "Módulos",
   },
 };
 const say = (text: string, n: string | number) => text.replace("{n}", () => String(n));
-
-// ── What is kept, for each person, in this browser ──
-
-const keyOf = (userId: string) => `ymca_modules:${userId}`;
-
-export function loadModules(userId: string): Modules {
-  try {
-    const raw = JSON.parse(localStorage.getItem(keyOf(userId)) ?? "null") as Partial<Modules> | null;
-    const boards = (Array.isArray(raw?.boards) ? raw.boards : []).filter(
-      (b) => typeof b?.id === "string" && typeof b.name === "string" && typeof b.url === "string" && cleanAddress(b.url) !== null,
-    );
-    return { start: startOf({ start: String(raw?.start), boards }), boards };
-  } catch {
-    return { start: DOCS, boards: [] };
-  }
-}
-
-export function saveModules(userId: string, modules: Modules) {
-  try {
-    localStorage.setItem(keyOf(userId), JSON.stringify(modules));
-  } catch {
-    /* storage is full or closed: the change lasts until the page is closed */
-  }
-}
 
 /** The module to open with. A board that is gone gives way to the documents. */
 export const startOf = ({ start, boards }: Modules) => (boards.some((b) => b.id === start) ? start : DOCS);
@@ -122,7 +98,8 @@ export function cleanAddress(text: string): string | null {
   try {
     const url = new URL(`https://${bare}`);
     if (!/^(?!www\.[^.]+$)[^.]+(\.[^.]+)+$/.test(url.hostname) || url.username || url.password) return null;
-    return (url.host + url.pathname + url.search + url.hash).replace(/\/$/, "");
+    const address = (url.host + url.pathname + url.search + url.hash).replace(/\/$/, "");
+    return address.length > 2000 ? null : address;
   } catch {
     return null;
   }
@@ -210,9 +187,9 @@ export function ModuleBar({
 // ── Home: a square for each module, and the templates below a line ──
 
 export function ModuleHome({
-  lang, modules, docsLabel, pageCount, onChange, onGo,
+  lang, modules, saved, docsLabel, pageCount, onChange, onGo,
 }: {
-  lang: Lang; modules: Modules; docsLabel: string; pageCount: number;
+  lang: Lang; modules: Modules; saved: boolean; docsLabel: string; pageCount: number;
   onChange: (modules: Modules) => void; onGo: (view: string) => void;
 }) {
   const w = W[lang];
@@ -289,7 +266,7 @@ export function ModuleHome({
           {arranging ? w.done : w.arrange}
         </button>
       </div>
-      {arranging && <p className='mod-quiet'>{w.arrangeHint}</p>}
+      <p className='mod-quiet'>{arranging ? w.arrangeHint : saved ? w.saved : w.waiting}</p>
       <div className='mod-tiles'>
         {square(DOCS, docsLabel, say(w.pages, pageCount), "var(--accent-fill)")}
         {boards.map((b, i) =>

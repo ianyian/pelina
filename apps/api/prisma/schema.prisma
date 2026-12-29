@@ -62,6 +62,7 @@ model User {
   activityEvents  ActivityEvent[]
   todo            UserTodo?
   pageStars       PageStar[]
+  modules         UserModule[]
 
   @@index([appRoleId])
 }
@@ -91,6 +92,25 @@ model UserTodo {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// One square on a person's home page. `kind` says what it is ("docs", "website"), and
+/// `config` holds what only that kind needs, so a new kind needs no migration. The id is
+/// made by the client; the documents are always "docs".
+model UserModule {
+  userId     String   @db.Uuid
+  id         String   @db.VarChar(40)
+  kind       String   @db.VarChar(32)
+  name       String   @default("") @db.VarChar(80)
+  config     Json     @default("{}") @db.JsonB
+  color      Int      @default(0) @db.SmallInt
+  position   Int      @default(0)
+  opensFirst Boolean  @default(false)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
 }
 
 /// Append-only activity log powering the CoMa monitoring dashboard (API-call volume,

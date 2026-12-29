@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-29-0-0-0-16",
+    "title": "0.0.0.16: your boards are kept in your account",
+    "summary": "Boards follow you to every browser.",
+    "bullets": [
+      "Website boards, their order and the star are saved in your account. Boards you made earlier are moved there by themselves."
+    ],
+    "publishedAt": "2026-12-29T14:20:00.000Z"
+  },
+  {
     "id": "2026-12-29-0-0-0-15",
     "title": "0.0.0.15: change or remove a board at once",
     "summary": "Every website board has its own buttons.",

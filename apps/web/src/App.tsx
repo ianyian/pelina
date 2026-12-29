@@ -41,8 +41,9 @@ import { QrCorner, QrPanel } from "./qr-login";
 import { CLIP, MicIcon, VoiceButton, VoiceLines, voiceLinesKey, type VoiceFile, type VoiceNews } from "./voice";
 import { VideoButtons } from "./video";
 import {
-  BoardView, DOCS, HOME, loadModules, ModuleBar, ModuleHome, saveModules, type Modules,
+  BoardView, DOCS, HOME, ModuleBar, ModuleHome,
 } from "./modules";
+import { useModules } from "./modules-sync";
 
 const LazyBar = lazy(() => import("./charts").then((m) => ({ default: m.Bar })));
 const LazyLine = lazy(() => import("./charts").then((m) => ({ default: m.Line })));
@@ -78,7 +79,7 @@ function BrandIcon({ dark = false }: { dark?: boolean }) {
 // ────────────────────────────────────────────────────────────
 // App version — hardcoded, the same number as the phone and Mac apps.
 // ────────────────────────────────────────────────────────────
-const APP_VERSION = "0.0.0.15";
+const APP_VERSION = "0.0.0.16";
 const APP_RELEASE_DATE = "Jul 11, 2026";
 
 // ────────────────────────────────────────────────────────────
@@ -6527,18 +6528,22 @@ export function App() {
   const [showMe, setShowMe] = useState(false);
   // Whatever else opens takes the place of Me.
   useEffect(() => {
-    if (activePage || showComa || showTodo) setShowMe(false);
+    if (!activePage && !showComa && !showTodo) return;
+    setShowMe(false);
+    // The account's own first module may arrive later: it must not cover this.
+    setPicked((p) => p ?? DOCS);
   }, [activePage, showComa, showTodo]);
   // The module in sight, or none yet for the one Pelina opens with.
-  const [modules, setModules] = useState<Modules>({ start: DOCS, boards: [] });
+  const { modules, saved: modulesSaved, open: openModules, change: changeModules } = useModules(
+    user?.id ?? null,
+    (path, init) => api(path, init, csrf),
+  );
   const [picked, setPicked] = useState<string | null>(null);
-  const view = picked ?? modules.start;
-  const board = modules.boards.find((b) => b.id === view);
+  const wanted = picked ?? modules.start;
+  const board = modules.boards.find((b) => b.id === wanted);
+  // The board in sight may have been removed on another device.
+  const view = board || wanted === DOCS ? wanted : HOME;
   const inDocs = view === DOCS && !showMe;
-  function changeModules(next: Modules) {
-    setModules(next);
-    if (user) saveModules(user.id, next);
-  }
   function openHub() {
     void flushPageSaves();
     setShowMe(false);
@@ -6951,8 +6956,8 @@ export function App() {
 
   // Together with the person come their modules, so the right one opens at once.
   function enter(person: SessionUser) {
-    setModules(loadModules(person.id));
-    setPicked(null);
+    // A first module chosen on another device counts from the next time on.
+    setPicked(openModules(person.id)?.start ?? null);
     setShowMe(false);
     setUser(person);
   }
@@ -8523,6 +8528,7 @@ export function App() {
             <ModuleHome
               lang={lang}
               modules={modules}
+              saved={modulesSaved}
               docsLabel={T[lang].documentHub}
               pageCount={flattenTree(tree).length}
               onChange={changeModules}
